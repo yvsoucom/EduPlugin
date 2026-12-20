@@ -168,7 +168,7 @@ final class QuestionBankService
         });
     }
 
-    public function publish(int $courseId, int $questionId,  ): array
+    public function publish(int $courseId, int $questionId): array
     {
         $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
