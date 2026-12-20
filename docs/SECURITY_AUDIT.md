@@ -136,10 +136,12 @@ The isolated foundation now includes:
 - An opaque `CoreUserContext`; Core user IDs are stored only as references in plugin-owned rows.
 - An explicit database connection guard that rejects the default/Core connection, same database targets, SQLite in-memory storage, and shared database principals.
 - A new isolated-only schema for courses, units, knowledge items, question types, questions, exams, attempts, and answers. All foreign keys are internal to EduPlugin.
-- An initial owner-scoped `CourseService` that resolves identity and domain membership through Core REST before accessing plugin-owned data.
+- An owner-scoped `CourseService` that resolves identity and domain membership through Core REST before accessing plugin-owned data.
+- Owner-scoped `QuestionBankService` operations for question creation, listing, update, publish, and delete. Choice replacement is transactional; exam-referenced questions are protected by an internal restrictive foreign key.
+- Owner-scoped `ExamAuthoringService` operations for exam creation, attaching published questions, and publishing only non-empty exams. Exam composition is transactional.
 - PHPUnit unit tests and a GitHub Actions workflow for syntax and contract checks.
 
-This is only the first vertical slice. It does not yet implement student enrollment, instructor grants, question editing, exam scheduling, submissions, grading authorization, or legacy data import. The old controllers, models, routes, and migration remain disabled and must not be connected to the new schema without a reviewed conversion.
+This is still an incomplete application. It does not yet implement student enrollment, instructor delegation, exam attempts, submissions, grading authorization, runtime deployment/health verification, or legacy data import. The old controllers, models, routes, and migration remain disabled and must not be connected to the new schema without a reviewed conversion.
 
 ## Current mitigation
 
