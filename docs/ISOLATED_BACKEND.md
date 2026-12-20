@@ -13,9 +13,12 @@ deployed Laravel 12 service.
 ## Core API boundary
 
 - Use \`CoreApiClient\` for Core-owned identity and membership lookups.
-- Pass the current user's existing Core bearer token into each method. The
-  client does not create a plugin token, store a token, cache a token, or log
-  request headers.
+- **Do not pass the user's original Core bearer token to EduPlugin.** The
+  current `CoreApiClient` deliberately fails closed; it does not send HTTP
+  requests or accept the browser's personal bearer token. Implement the shared
+  Core plugin-delegation flow before enabling any service. The plugin must use
+  only a short-lived credential bound to the EduPlugin runtime identity, user
+  subject, approved scopes, and request context.
 - The Core API URL must be an HTTPS URL configured as
   \`EDUPLUGIN_CORE_API_URL\`; redirects are rejected and requests have short
   connect/overall timeouts.
@@ -24,11 +27,14 @@ deployed Laravel 12 service.
   \`core_user_id\` reference in EduPlugin-owned data.
 - \`domainMembership()\` calls Core's
   \`GET /api/v1/domains/{domainId}/membership\`. Core remains authoritative
-  for domain membership and authorization. Core token scopes must permit this
+  for domain membership and authorization. Core delegation scopes must permit this
   endpoint; do not work around a denial with direct SQL or a broad plugin token.
 
 Never accept a Core user ID from a browser request as identity. Resolve the
-current user through Core using the bearer token supplied with that request.
+current user through Core using a validated plugin-bound delegation. Do not
+forward the browser's original Core bearer token. Service methods must not
+accept a user bearer token parameter; the request-scoped CoreApiClient is the
+only future identity source.
 
 ## Database boundary
 
@@ -61,8 +67,8 @@ conversion of the legacy schema. A reviewed legacy-data mapping/import,
 course-level authorization policy, exam attempt workflow, grading workflow,
 and automated integration tests are still required before activation.
 
-The initial owner-scoped authoring services are implemented: course create/list/fetch, question create/list/update/publish/delete, and exam create/attach-published-question/publish. Every authoring operation verifies the Core user via REST, scopes records to a course owned by that user, and rechecks Core domain membership. Question choice replacement and exam composition use database transactions. Questions referenced by exams cannot be deleted because the internal FK restricts deletion. The services never accept a browser-supplied Core user ID.
+The initial owner-scoped authoring service layer is scaffolded: course create/list/fetch, question create/list/update/publish/delete, and exam create/attach-published-question/publish. These methods derive identity through CoreApiClient and check domain membership, but CoreApiClient currently fails closed because the plugin-delegation endpoint and isolated runtime identity do not exist yet. The methods are therefore not operational and must not be exposed. They do not accept the browser's bearer token or a caller-supplied Core user ID. Question choice replacement and exam composition use database transactions. Questions referenced by exams cannot be deleted because the internal FK restricts deletion.
 
-A PHPUnit unit test covers the Core identity projection. GitHub Actions checks package metadata, PHP syntax for the new isolated code, and unit tests. Test completion is still pending CI.
+A PHPUnit unit test covers the Core identity projection. GitHub Actions checks package metadata, PHP syntax for the new isolated code, and unit tests. The workflow must pass on the current branch head before merge.
 
 The service provider remains deliberately inert. Do not register it in Core.
