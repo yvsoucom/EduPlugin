@@ -72,7 +72,8 @@ final class CoreApiClient
             || isset($parts['user'])
             || isset($parts['pass'])
             || isset($parts['query'])
-            || isset($parts['fragment'])) {
+            || isset($parts['fragment'])
+            || !in_array((string) ($parts['path'] ?? ''), ['', '/'], true)) {
             throw new RuntimeException('Core API endpoint must be a credential-free HTTPS URL.');
         }
 
