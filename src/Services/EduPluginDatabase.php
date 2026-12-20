@@ -42,6 +42,13 @@ final class EduPluginDatabase
             throw new RuntimeException('Unsupported EduPlugin database driver.');
         }
 
+        if ($driver === 'sqlite') {
+            $path = (string) ($plugin['database'] ?? '');
+            if ($path === '' || $path === ':memory:' || !str_starts_with($path, DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('EduPlugin SQLite storage must use a dedicated absolute file path.');
+            }
+        }
+
         if ($this->sameDatabaseTarget($plugin, $core, $driver)) {
             throw new RuntimeException('EduPlugin database must be physically separate from the Core database.');
         }
@@ -63,7 +70,20 @@ final class EduPluginDatabase
             $pluginPath = $this->normalizePath((string) ($plugin['database'] ?? ''));
             $corePath = $this->normalizePath((string) ($core['database'] ?? ''));
 
-            return $pluginPath !== '' && $pluginPath === $corePath;
+            if ($pluginPath === '' || $pluginPath === ':memory:' || $corePath === '') {
+                return true;
+            }
+
+            if ($pluginPath === $corePath) {
+                return true;
+            }
+
+            $pluginStat = @stat($pluginPath);
+            $coreStat = @stat($corePath);
+
+            return is_array($pluginStat) && is_array($coreStat)
+                && ($pluginStat['dev'] ?? null) === ($coreStat['dev'] ?? null)
+                && ($pluginStat['ino'] ?? null) === ($coreStat['ino'] ?? null);
         }
 
         $pluginHost = strtolower((string) ($plugin['host'] ?? ''));
