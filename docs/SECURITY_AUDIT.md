@@ -1,3 +1,8 @@
+<!--
+SPDX-FileCopyrightText: 2026 Hangzhou Domain Zones Technology Co., Ltd.
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 # EduPlugin security and isolation audit
 
 Audit baseline: \`feature/rest-api-isolation\` at the 2026-12-20 audit.
@@ -59,8 +64,8 @@ controls or a client-supplied group ID.
 
 The provider previously referenced \`src/Http/routes.php\`, while the
 repository route file is \`routes/routes.php\`. The route file imports
-\`Edu\\Http\\Controllers\`, while the controllers declare
-\`Plugins\\EduPlugin\\Http\\Controllers\`. These do not resolve to the same
+\`Edu\\Http\\Controllers\\\`, while the controllers declare
+\`Plugins\\EduPlugin\\Http\\Controllers\\\`. These do not resolve to the same
 classes. The provider also attempted to register the migration directory at
 a path that does not match the repository's \`database/migrations\` location.
 
