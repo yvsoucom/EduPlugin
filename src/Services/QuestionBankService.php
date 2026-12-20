@@ -34,7 +34,6 @@ final class QuestionBankService
      */
     public function create(
         int $courseId,
-        string $userBearerToken,
         string $prompt,
         int $questionTypeId,
         ?string $answerKey = null,
@@ -42,7 +41,7 @@ final class QuestionBankService
         ?int $knowledgeItemId = null,
         array $choices = []
     ): array {
-        $course = $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $course = $this->courses->findOwnedByCurrentUser($courseId);
         $prompt = $this->validatePrompt($prompt);
         $choices = $this->validateChoices($choices);
 
@@ -92,9 +91,9 @@ final class QuestionBankService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listForOwnedCourse(int $courseId, string $userBearerToken): array
+    public function listForOwnedCourse(int $courseId): array
     {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
 
         return $connection->table('edu_questions')
@@ -113,12 +112,11 @@ final class QuestionBankService
     public function update(
         int $courseId,
         int $questionId,
-        string $userBearerToken,
         string $prompt,
         ?string $answerKey = null,
         array $choices = []
     ): array {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
         $prompt = $this->validatePrompt($prompt);
         $choices = $this->validateChoices($choices);
 
@@ -170,9 +168,9 @@ final class QuestionBankService
         });
     }
 
-    public function publish(int $courseId, int $questionId, string $userBearerToken): array
+    public function publish(int $courseId, int $questionId): array
     {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
 
         return $connection->transaction(function (Connection $connection) use ($courseId, $questionId): array {
@@ -228,9 +226,9 @@ final class QuestionBankService
         });
     }
 
-    public function delete(int $courseId, int $questionId, string $userBearerToken): void
+    public function delete(int $courseId, int $questionId): void
     {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
 
         $connection->transaction(function (Connection $connection) use ($courseId, $questionId): void {
