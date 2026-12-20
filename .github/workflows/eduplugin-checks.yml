@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - feature/rest-api-isolation
+      - integration/rest-api-isolation-dev4
   pull_request:
     branches:
       - main
       - feature/rest-api-isolation
+      - dev-4
 
 permissions:
   contents: read
