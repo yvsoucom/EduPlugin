@@ -162,7 +162,7 @@ final class CourseService
         }
 
         try {
-            $membership = $this->coreApi->domainMembership($domainId, );
+            $membership = $this->coreApi->domainMembership($domainId);
         } catch (\Throwable) {
             throw new AuthorizationException('Core domain membership could not be verified.');
         }
