@@ -61,7 +61,7 @@ conversion of the legacy schema. A reviewed legacy-data mapping/import,
 course-level authorization policy, exam attempt workflow, grading workflow,
 and automated integration tests are still required before activation.
 
-The first `CourseService` operations are implemented: create, list, and fetch courses scoped to the current Core user. Course creation and access recheck Core domain membership through the REST API. The service never accepts a browser-supplied Core user ID.
+The initial owner-scoped authoring services are implemented: course create/list/fetch, question create/list/update/publish/delete, and exam create/attach-published-question/publish. Every authoring operation verifies the Core user via REST, scopes records to a course owned by that user, and rechecks Core domain membership. Question choice replacement and exam composition use database transactions. Questions referenced by exams cannot be deleted because the internal FK restricts deletion. The services never accept a browser-supplied Core user ID.
 
 A PHPUnit unit test covers the Core identity projection. GitHub Actions checks package metadata, PHP syntax for the new isolated code, and unit tests. Test completion is still pending CI.
 
