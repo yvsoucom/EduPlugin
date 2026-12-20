@@ -1,0 +1,33 @@
+name: EduPlugin isolated package checks
+
+on:
+  push:
+    branches:
+      - main
+      - feature/rest-api-isolation
+  pull_request:
+    branches:
+      - main
+      - feature/rest-api-isolation
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: PHP syntax and isolated contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Resolve Composer dependencies
+        run: composer update --no-interaction --prefer-dist
+      - name: Validate Composer metadata
+        run: composer validate --no-check-publish
+      - name: Check PHP syntax
+        run: find src database/migrations/isolated tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run unit tests
+        run: vendor/bin/phpunit
