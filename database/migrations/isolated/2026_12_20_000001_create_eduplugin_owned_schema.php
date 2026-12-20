@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Plugins\EduPlugin\Services\EduPluginDatabase;
 
@@ -30,7 +31,8 @@ return new class extends Migration
 
     public function up(): void
     {
-        $schema = Schema::connection($this->connectionName());
+        $connectionName = $this->connectionName();
+        $schema = Schema::connection($connectionName);
 
         $schema->create('edu_courses', function (Blueprint $table): void {
             $table->id();
@@ -68,6 +70,14 @@ return new class extends Migration
             $table->boolean('supports_auto_grading')->default(false);
             $table->timestamps();
         });
+
+        DB::connection($connectionName)->table('edu_question_types')->insert([
+            ['code' => 'single_choice', 'label' => 'Single choice', 'supports_auto_grading' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'multiple_choice', 'label' => 'Multiple choice', 'supports_auto_grading' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'true_false', 'label' => 'True or false', 'supports_auto_grading' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'short_answer', 'label' => 'Short answer', 'supports_auto_grading' => false, 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'essay', 'label' => 'Essay', 'supports_auto_grading' => false, 'created_at' => now(), 'updated_at' => now()],
+        ]);
 
         $schema->create('edu_questions', function (Blueprint $table): void {
             $table->id();
