@@ -1,0 +1,25 @@
+{
+  "$schema": "https://getcomposer.org/schema.json",
+  "name": "yvsoucom/eduplugin",
+  "type": "library",
+  "description": "EduPlugin isolated backend integration package",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": "^8.2",
+    "laravel/framework": "^12.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Plugins\\EduPlugin\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Plugins\\EduPlugin\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {}
+  }
+}
