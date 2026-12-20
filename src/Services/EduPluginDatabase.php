@@ -73,10 +73,17 @@ final class EduPluginDatabase
         $pluginDatabase = (string) ($plugin['database'] ?? '');
         $coreDatabase = (string) ($core['database'] ?? '');
 
-        return $pluginHost === $coreHost
-            && $pluginPort === $corePort
-            && $pluginDatabase !== ''
-            && $pluginDatabase === $coreDatabase;
+        if ($pluginHost === $coreHost && $pluginPort === $corePort
+            && $pluginDatabase !== '' && $pluginDatabase === $coreDatabase) {
+            return true;
+        }
+
+        $pluginUser = (string) ($plugin['username'] ?? '');
+        $coreUser = (string) ($core['username'] ?? '');
+
+        // A separate schema is not enough: the isolated service must also use
+        // a distinct restricted database principal.
+        return $pluginUser === '' || $coreUser === '' || hash_equals($pluginUser, $coreUser);
     }
 
     private function normalizePath(string $path): string
