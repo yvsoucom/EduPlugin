@@ -30,12 +30,11 @@ final class ExamAuthoringService
      */
     public function create(
         int $courseId,
-        string $userBearerToken,
         string $title,
         ?string $instructions = null,
         ?int $durationSeconds = null
     ): array {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
 
         $title = trim($title);
         if ($title === '' || mb_strlen($title) > 255) {
@@ -68,10 +67,9 @@ final class ExamAuthoringService
         int $courseId,
         int $examId,
         int $questionId,
-        string $userBearerToken,
         float $points = 1.0
     ): array {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
 
         if ($examId < 1 || $questionId < 1 || !is_finite($points) || $points < 0.01 || $points > 1000000) {
             throw new InvalidArgumentException('Invalid exam, question, or points value.');
@@ -137,9 +135,9 @@ final class ExamAuthoringService
      *
      * @return array<string, mixed>
      */
-    public function publish(int $courseId, int $examId, string $userBearerToken): array
+    public function publish(int $courseId, int $examId): array
     {
-        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
 
         return $connection->transaction(function (Connection $connection) use ($courseId, $examId): array {
