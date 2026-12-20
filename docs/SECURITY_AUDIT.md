@@ -5,7 +5,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # EduPlugin security and isolation audit
 
-Audit baseline: \`feature/rest-api-isolation\` at the 2026-12-20 audit.
+Audit baseline: `feature/rest-api-isolation` at the 2026-12-20 audit.
 
 ## Status
 
@@ -18,9 +18,9 @@ resolved and tested in the actual isolated runtime.
 
 ### 1. Legacy models use Laravel's default database connection
 
-The models under \`src/Models\` declare legacy tables such as
-\`EduPlugin_domainCourseExam\`, \`EduPlugin_domainExamScore\`,
-\`EduPlugin_account\`, and \`EduPlugin_domainquestion\`, but do not declare a
+The models under `src/Models` declare legacy tables such as
+`EduPlugin_domainCourseExam`, `EduPlugin_domainExamScore`,
+`EduPlugin_account`, and `EduPlugin_domainquestion`, but do not declare a
 plugin-owned connection. Eloquent therefore falls back to the application's
 default connection. In a Core-hosted process this can expose Core database
 tables and violates the plugin database boundary.
@@ -32,7 +32,7 @@ obtained through authenticated, narrowly scoped Core REST APIs.
 
 ### 2. Provider previously registered legacy migrations in Core
 
-The previous provider called \`loadMigrationsFrom()\`. This could cause the
+The previous provider called `loadMigrationsFrom()`. This could cause the
 Core migration runner to execute plugin migrations against the Core database.
 The provider now performs no route, view, or migration registration.
 
@@ -42,17 +42,17 @@ migrations to Core's migration runner.
 
 ### 3. Authorization and object ownership are incomplete
 
-The legacy routes only apply \`web\` and \`auth\` middleware. Authentication
+The legacy routes only apply `web` and `auth` middleware. Authentication
 alone does not authorize access to a course, question, exam, or score.
 
 Examples observed:
-- \`ExamController::review()\` loads a score by route-model binding and does not
+- `ExamController::review()` loads a score by route-model binding and does not
   verify that the current user may review that score.
-- \`ExamController::grade()\` updates the bound score without checking an
+- `ExamController::grade()` updates the bound score without checking an
   examiner/teacher permission or course ownership.
-- \`QuestionController::update()\` and \`destroy()\` accept an identifier and
+- `QuestionController::update()` and `destroy()` accept an identifier and
   invoke service mutations without checking course ownership or a policy.
-- \`QuestionController::create()\` and \`store()\` accept a group/course ID from
+- `QuestionController::create()` and `store()` accept a group/course ID from
   the request without proving that the user may create questions there.
 
 Before routes can be enabled, implement server-side policies for every read
@@ -62,23 +62,23 @@ controls or a client-supplied group ID.
 
 ### 4. Legacy route/provider integration is inconsistent
 
-The provider previously referenced \`src/Http/routes.php\`, while the
-repository route file is \`routes/routes.php\`. The route file imports
-\`Edu\\Http\\Controllers\\\`, while the controllers declare
-\`Plugins\\EduPlugin\\Http\\Controllers\\\`. These do not resolve to the same
+The provider previously referenced `src/Http/routes.php`, while the
+repository route file is `routes/routes.php`. The route file imports
+`Edu\\Http\\Controllers\\`, while the controllers declare
+`Plugins\\EduPlugin\\Http\\Controllers\\`. These do not resolve to the same
 classes. The provider also attempted to register the migration directory at
-a path that does not match the repository's \`database/migrations\` location.
+a path that does not match the repository's `database/migrations` location.
 
 These legacy integration files remain disabled; correcting paths alone would
 not make the application safe.
 
 ### 5. Migration and model schema do not agree
 
-The existing migration creates only \`domain_questions\`,
-\`domain_course_exams\`, and \`domain_sub_question_choices\`, while the models
+The existing migration creates only `domain_questions`,
+`domain_course_exams`, and `domain_sub_question_choices`, while the models
 expect numerous differently named, legacy-prefixed tables. Column names and
 primary-key assumptions also differ. For example, the migration uses
-\`question_id\`, while several models/services use \`questionid\`.
+`question_id`, while several models/services use `questionid`.
 
 Do not run the legacy migration as a shortcut. Design a new plugin-owned
 schema, validate it against the data model, and provide a reviewed,
@@ -86,22 +86,22 @@ non-destructive import plan for legacy data.
 
 ### 6. Additional correctness risks
 
-- \`QuestionService::deleteQuestion()\` deletes the question before deleting
+- `QuestionService::deleteQuestion()` deletes the question before deleting
   related rows and does not wrap the multi-table operation in a transaction.
-- \`QuestionService::updateQuestion()\` deletes and recreates subquestions
+- `QuestionService::updateQuestion()` deletes and recreates subquestions
   without a transaction; partial failure can lose data.
-- \`QuestionService::getQuestion()\` accepts \`$status\` but does not apply it.
-- \`ExamController::review()\` reads an alias from the legacy account table;
+- `QuestionService::getQuestion()` accepts `$status` but does not apply it.
+- `ExamController::review()` reads an alias from the legacy account table;
   this must be replaced by an appropriately scoped Core REST lookup or a
   plugin-owned display alias, not direct Core account-table access.
-- \`ExamController::index()\` and \`filter()\` use the authenticated Core
-  user's \`username\` field as an identity join key. The new design must use
+- `ExamController::index()` and `filter()` use the authenticated Core
+  user's `username` field as an identity join key. The new design must use
   an opaque Core user ID obtained from the trusted request context.
-- \`QuestionController::update()\` route declares both group and question IDs,
+- `QuestionController::update()` route declares both group and question IDs,
   but the method signature accepts only the question ID. Ownership must be
   checked using both values after routing is redesigned.
-- The route file nests duplicate \`web\` and \`auth\` middleware and contains a
-  redundant \`/edu/exams\` route inside an \`edu\` prefix.
+- The route file nests duplicate `web` and `auth` middleware and contains a
+  redundant `/edu/exams` route inside an `edu` prefix.
 - The route file uses POST for deletion and mutation endpoints without
   explicit authorization policies. Use appropriate HTTP verbs and CSRF
   protection where browser sessions are used.
