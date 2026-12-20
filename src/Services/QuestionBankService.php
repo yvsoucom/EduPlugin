@@ -160,6 +160,31 @@ final class QuestionBankService
         });
     }
 
+    public function publish(int $courseId, int $questionId, string $userBearerToken): array
+    {
+        $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
+        $connection = $this->database->connection();
+
+        return $connection->transaction(function (Connection $connection) use ($courseId, $questionId): array {
+            $question = $connection->table('edu_questions')
+                ->where('id', $questionId)
+                ->where('course_id', $courseId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($question === null) {
+                throw new AuthorizationException('Question not found or access denied.');
+            }
+
+            $connection->table('edu_questions')
+                ->where('id', $questionId)
+                ->where('course_id', $courseId)
+                ->update(['status' => 'published', 'updated_at' => now()]);
+
+            return $this->loadQuestion($connection, $courseId, $questionId);
+        });
+    }
+
     public function delete(int $courseId, int $questionId, string $userBearerToken): void
     {
         $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
