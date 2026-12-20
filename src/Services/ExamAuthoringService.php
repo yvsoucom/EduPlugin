@@ -73,7 +73,7 @@ final class ExamAuthoringService
     ): array {
         $this->courses->findOwnedByCurrentUser($courseId, $userBearerToken);
 
-        if ($examId < 1 || $questionId < 1 || !is_finite($points) || $points <= 0 || $points > 1000000) {
+        if ($examId < 1 || $questionId < 1 || !is_finite($points) || $points < 0.01 || $points > 1000000) {
             throw new InvalidArgumentException('Invalid exam, question, or points value.');
         }
 
