@@ -98,16 +98,16 @@ function database(): PDO
 function ensureCourseTable(PDO $db): void
 {
     $db->exec(
-        'CREATE TABLE IF NOT EXISTS edu_courses (
+        "CREATE TABLE IF NOT EXISTS edu_courses (
             id BIGSERIAL PRIMARY KEY,
             core_domain_id VARCHAR(191) NULL,
             core_owner_user_id BIGINT NULL,
             title VARCHAR(255) NOT NULL,
             description TEXT NULL,
-            status VARCHAR(24) NOT NULL DEFAULT ''draft'',
+            status VARCHAR(24) NOT NULL DEFAULT 'draft',
             created_at TIMESTAMP NULL,
             updated_at TIMESTAMP NULL
-        )'
+        )"
     );
     $db->exec('CREATE INDEX IF NOT EXISTS edu_courses_owner_idx ON edu_courses (core_owner_user_id)');
 }
