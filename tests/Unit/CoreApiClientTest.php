@@ -77,6 +77,16 @@ final class CoreApiClientTest extends TestCase
         (new CoreApiClient())->currentUser('user-token-123');
     }
 
+    public function test_it_rejects_malformed_domain_identifiers_before_requesting_core(): void
+    {
+        Http::preventStrayRequests();
+
+        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid Core domain identifier.');
+
+        (new CoreApiClient())->domainMembership('../17', 'user-token-123');
+    }
+
     public function test_it_rejects_core_api_redirects(): void
     {
         Http::fake([
