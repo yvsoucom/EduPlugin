@@ -61,4 +61,8 @@ conversion of the legacy schema. A reviewed legacy-data mapping/import,
 course-level authorization policy, exam attempt workflow, grading workflow,
 and automated integration tests are still required before activation.
 
+The first `CourseService` operations are implemented: create, list, and fetch courses scoped to the current Core user. Course creation and access recheck Core domain membership through the REST API. The service never accepts a browser-supplied Core user ID.
+
+A PHPUnit unit test covers the Core identity projection. GitHub Actions checks package metadata, PHP syntax for the new isolated code, and unit tests. Test completion is still pending CI.
+
 The service provider remains deliberately inert. Do not register it in Core.
