@@ -23,9 +23,8 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
-      - uses: ramsey/composer-install@v3
-        with:
-          composer-options: --no-interaction --prefer-dist
+      - name: Resolve Composer dependencies
+        run: composer update --no-interaction --prefer-dist
       - name: Validate Composer metadata
         run: composer validate --no-check-publish
       - name: Check PHP syntax
