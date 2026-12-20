@@ -36,7 +36,6 @@ final class CourseService
     public function createForCurrentUser(
         string $coreDomainId,
         string $title,
-        
         ?string $description = null
     ): array {
         $coreUser = CoreUserContext::fromCorePayload(
@@ -89,7 +88,7 @@ final class CourseService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function listOwnedByCurrentUser(string ): array
+    public function listOwnedByCurrentUser(): array
     {
         $coreUser = CoreUserContext::fromCorePayload(
             $this->coreApi->currentUser()
@@ -113,7 +112,7 @@ final class CourseService
             }
 
             try {
-                $membership = $this->coreApi->domainMembership($domainId, );
+                $membership = $this->coreApi->domainMembership($domainId);
                 $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
             } catch (\Throwable) {
                 // Fail closed for malformed identifiers and Core API failures.
