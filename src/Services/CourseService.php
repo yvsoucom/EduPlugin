@@ -105,19 +105,27 @@ final class CourseService
         $membershipByDomain = [];
         foreach ($courses as $course) {
             $domainId = (string) ($course->core_domain_id ?? '');
+
+            // A course without a valid Core domain reference has no
+            // authoritative membership boundary. Never treat it as public.
             if ($domainId === '' || array_key_exists($domainId, $membershipByDomain)) {
                 continue;
             }
 
-            $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
-            $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
+            try {
+                $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
+                $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
+            } catch (\\Throwable) {
+                // Fail closed for malformed identifiers and Core API failures.
+                $membershipByDomain[$domainId] = false;
+            }
         }
 
         return $courses
             ->filter(static function (object $course) use ($membershipByDomain): bool {
                 $domainId = (string) ($course->core_domain_id ?? '');
 
-                return $domainId === '' || ($membershipByDomain[$domainId] ?? false);
+                return $domainId !== '' && ($membershipByDomain[$domainId] ?? false);
             })
             ->map(static fn (object $course): array => (array) $course)
             ->all();
@@ -150,11 +158,18 @@ final class CourseService
         }
 
         $domainId = (string) ($course->core_domain_id ?? '');
-        if ($domainId !== '') {
+        if ($domainId === '') {
+            throw new AuthorizationException('Course has no valid Core domain authorization boundary.');
+        }
+
+        try {
             $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
-            if (($membership['state'] ?? null) !== 'member') {
-                throw new AuthorizationException('Core domain membership is required to access this course.');
-            }
+        } catch (\\Throwable) {
+            throw new AuthorizationException('Core domain membership could not be verified.');
+        }
+
+        if (($membership['state'] ?? null) !== 'member') {
+            throw new AuthorizationException('Core domain membership is required to access this course.');
         }
 
         return (array) $course;
