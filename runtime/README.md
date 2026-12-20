@@ -1,6 +1,6 @@
 # EduPlugin standalone development runtime
 
-This is an isolated process/database smoke-test scaffold with the Core delegation boundary wired in. It is not yet the completed EduPlugin application API.
+EduPlugin runs as an isolated PHP service with its own PostgreSQL database. It has no Core database connection. The Core gateway sends a short-lived, audience-bound delegation token; the runtime introspects it with Core for every request and uses the returned Core subject ID for owner-scoped data access.
 
 ## Start
 
@@ -9,17 +9,25 @@ CORE_API_BASE_URL=https://core.example.com docker compose -f docker-compose.dev.
 curl http://127.0.0.1:8081/healthz
 ```
 
-The app container is a separate PHP process and PostgreSQL runs in its own named volume. No Core database connection is configured or mounted. Set `CORE_API_BASE_URL` to the HTTPS origin of Core; the runtime verifies TLS and introspects every delegated request with Core.
+Set `CORE_API_BASE_URL` to the HTTPS Core origin. TLS peer and hostname verification are enabled. The development database password must be overridden outside local development.
 
-## Current REST contract
+## Implemented REST operations
 
-- `POST /api/v1/core/shortcodes/render` requires the `shortcodes.render` delegation scope.
-- `POST /api/v1/core/filters/apply` requires the `filters.apply` delegation scope.
-- Both operations verify the opaque bearer credential against `POST /api/v1/plugins/eduplugin/introspect`.
-- The credential is audience-bound to `eduplugin`; the runtime rejects other audiences and missing scopes.
-- Both business operations currently return `503 business_handler_not_ready`. Course, exam, question and score handlers are not implemented in this standalone runtime yet.
+- `POST /api/v1/core/shortcodes/render` requires `shortcodes.render`.
+  - `tag: course-list` returns the authenticated Core user's own courses.
+  - Course titles are HTML-escaped. The query is owner-scoped and capped at 100 records.
+- `POST /api/v1/core/filters/apply` requires `filters.apply`.
+  - `tag: course-count` returns the authenticated Core user's own course count.
+- Both operations reject unknown tags, wrong audiences, missing scopes, invalid JSON, and oversized requests.
+- The runtime creates the minimal `edu_courses` table if it is absent, allowing the read-only handler to start in a fresh isolated database.
 
-Health readiness proves process/database connectivity only. It does not attest business API readiness. Keep Core's EduPlugin instance disabled until the handlers and end-to-end tests are complete. Never pass a browser's personal Core bearer token to this container.
+The Core subject ID comes only from successful Core introspection. It is never accepted from shortcode attributes or the request body.
+
+## Not enabled yet
+
+Course creation, editing, sharing, Core domain membership-dependent operations, exam authoring, question banks, attempts, grading, and score reporting remain disabled. Those require the separate plugin-to-Core delegation contract and full authorization tests. The legacy Laravel services still contain Core-session assumptions and are not loaded by this standalone runtime.
+
+Keep the Core EduPlugin instance disabled until the deployment's HTTPS endpoint is configured and the complete Core-to-plugin-to-Core identity flow is tested.
 
 ## Stop
 
