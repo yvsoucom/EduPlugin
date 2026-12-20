@@ -131,5 +131,4 @@ $identity = verifyCoreDelegation($operations[$path]);
 respond(503, [
     'success' => false,
     'error' => 'business_handler_not_ready',
-    'subject_id' => $identity['subject_id'],
 ]);
