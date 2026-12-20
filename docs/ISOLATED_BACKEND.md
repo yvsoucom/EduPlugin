@@ -28,11 +28,13 @@ deployed Laravel 12 service.
   \`core_user_id\` reference in EduPlugin-owned data.
 - \`domainMembership()\` calls Core's
   \`GET /api/v1/domains/{domainId}/membership\`. Core remains authoritative
-  for domain membership and authorization. Core token scopes must permit this
+  for domain membership and authorization. Core delegation scopes must permit this
   endpoint; do not work around a denial with direct SQL or a broad plugin token.
 
 Never accept a Core user ID from a browser request as identity. Resolve the
-current user through Core using the bearer token supplied with that request.
+current user through Core using the delegated Core-API token supplied over the
+authenticated EduPlugin server channel. Do not forward the browser's original
+Core bearer token.
 
 ## Database boundary
 
