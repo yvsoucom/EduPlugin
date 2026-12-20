@@ -176,6 +176,35 @@ final class QuestionBankService
                 throw new AuthorizationException('Question not found or access denied.');
             }
 
+            $questionType = $connection->table('edu_question_types')
+                ->where('id', $question->question_type_id)
+                ->first(['code']);
+
+            if ($questionType === null) {
+                throw new RuntimeException('Question type is unavailable.');
+            }
+
+            $choiceCount = $connection->table('edu_question_choices')
+                ->where('question_id', $questionId)
+                ->count();
+            $correctCount = $connection->table('edu_question_choices')
+                ->where('question_id', $questionId)
+                ->where('is_correct', true)
+                ->count();
+
+            if (in_array($questionType->code, ['single_choice', 'multiple_choice', 'true_false'], true)
+                && ($choiceCount < 2 || $correctCount < 1)) {
+                throw new InvalidArgumentException('Choice questions require at least two choices and one correct answer.');
+            }
+
+            if (in_array($questionType->code, ['single_choice', 'true_false'], true) && $correctCount !== 1) {
+                throw new InvalidArgumentException('This question type requires exactly one correct answer.');
+            }
+
+            if (in_array($questionType->code, ['short_answer', 'essay'], true) && $choiceCount > 0) {
+                throw new InvalidArgumentException('Text questions cannot contain choice options.');
+            }
+
             $connection->table('edu_questions')
                 ->where('id', $questionId)
                 ->where('course_id', $courseId)
@@ -301,6 +330,10 @@ final class QuestionBankService
      */
     private function validateChoices(array $choices): array
     {
+        if (!array_is_list($choices)) {
+            throw new InvalidArgumentException('Choices must be provided as a list.');
+        }
+
         if (count($choices) > 100) {
             throw new InvalidArgumentException('A question cannot contain more than 100 choices.');
         }
