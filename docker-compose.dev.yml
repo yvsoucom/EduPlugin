@@ -1,0 +1,37 @@
+name: eduplugin-dev
+services:
+  app:
+    build:
+      context: .
+      dockerfile: runtime/Dockerfile
+    environment:
+      APP_ENV: local
+      PLUGIN_NAME: eduplugin
+      PLUGIN_PORT: "8081"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: eduplugin
+      DB_USERNAME: eduplugin
+      DB_PASSWORD: ${EDUPLUGIN_DB_PASSWORD:-eduplugin-local-only}
+    ports:
+      - "127.0.0.1:${EDUPLUGIN_PORT:-8081}:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: eduplugin
+      POSTGRES_USER: eduplugin
+      POSTGRES_PASSWORD: ${EDUPLUGIN_DB_PASSWORD:-eduplugin-local-only}
+    volumes:
+      - eduplugin-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eduplugin -d eduplugin"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  eduplugin-db:
