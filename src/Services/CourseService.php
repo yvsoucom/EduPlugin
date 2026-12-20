@@ -130,6 +130,14 @@ final class CourseService
             throw new AuthorizationException('Course not found or access denied.');
         }
 
+        $membership = $this->coreApi->domainMembership(
+            (string) $course->core_domain_id,
+            $userBearerToken
+        );
+        if (($membership['state'] ?? null) !== 'member') {
+            throw new AuthorizationException('Core domain membership is required to access this course.');
+        }
+
         return (array) $course;
     }
 }
