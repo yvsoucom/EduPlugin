@@ -95,11 +95,30 @@ final class CourseService
             $this->coreApi->currentUser($userBearerToken)
         );
 
-        return $this->database->connection()
+        $courses = $this->database->connection()
             ->table('edu_courses')
             ->where('core_owner_user_id', $coreUser->coreUserId)
             ->orderByDesc('id')
-            ->get()
+            ->limit(200)
+            ->get();
+
+        $membershipByDomain = [];
+        foreach ($courses as $course) {
+            $domainId = (string) ($course->core_domain_id ?? '');
+            if ($domainId === '' || array_key_exists($domainId, $membershipByDomain)) {
+                continue;
+            }
+
+            $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
+            $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
+        }
+
+        return $courses
+            ->filter(static function (object $course) use ($membershipByDomain): bool {
+                $domainId = (string) ($course->core_domain_id ?? '');
+
+                return $domainId === '' || ($membershipByDomain[$domainId] ?? false);
+            })
             ->map(static fn (object $course): array => (array) $course)
             ->all();
     }
@@ -130,12 +149,12 @@ final class CourseService
             throw new AuthorizationException('Course not found or access denied.');
         }
 
-        $membership = $this->coreApi->domainMembership(
-            (string) $course->core_domain_id,
-            $userBearerToken
-        );
-        if (($membership['state'] ?? null) !== 'member') {
-            throw new AuthorizationException('Core domain membership is required to access this course.');
+        $domainId = (string) ($course->core_domain_id ?? '');
+        if ($domainId !== '') {
+            $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
+            if (($membership['state'] ?? null) !== 'member') {
+                throw new AuthorizationException('Core domain membership is required to access this course.');
+            }
         }
 
         return (array) $course;
