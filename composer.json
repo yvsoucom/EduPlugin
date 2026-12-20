@@ -3,7 +3,7 @@
   "name": "yvsoucom/eduplugin",
   "type": "library",
   "description": "EduPlugin isolated backend integration package",
-  "license": "GPL-3.0-or-later",
+  "license": "GPL-3.0-or-later OR LicenseRef-Proprietary",
   "require": {
     "php": "^8.2",
     "laravel/framework": "^12.0"
