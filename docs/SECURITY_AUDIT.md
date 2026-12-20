@@ -128,6 +128,19 @@ non-destructive import plan for legacy data.
 8. Keep plugin activation and payment-related functionality disabled until
    runtime isolation and security tests pass.
 
+## Implementation progress
+
+The isolated foundation now includes:
+- A Composer PSR-4 package manifest for the separately deployed Laravel 12 service.
+- A narrow Core REST client for the current user's `/api/v1/auth/me` identity and Core domain membership. It forwards the existing user bearer token per request, requires HTTPS, rejects redirects, and does not persist or log the token.
+- An opaque `CoreUserContext`; Core user IDs are stored only as references in plugin-owned rows.
+- An explicit database connection guard that rejects the default/Core connection, same database targets, SQLite in-memory storage, and shared database principals.
+- A new isolated-only schema for courses, units, knowledge items, question types, questions, exams, attempts, and answers. All foreign keys are internal to EduPlugin.
+- An initial owner-scoped `CourseService` that resolves identity and domain membership through Core REST before accessing plugin-owned data.
+- PHPUnit unit tests and a GitHub Actions workflow for syntax and contract checks.
+
+This is only the first vertical slice. It does not yet implement student enrollment, instructor grants, question editing, exam scheduling, submissions, grading authorization, or legacy data import. The old controllers, models, routes, and migration remain disabled and must not be connected to the new schema without a reviewed conversion.
+
 ## Current mitigation
 
 The EduPlugin service provider is intentionally inert. It does not register
