@@ -1,0 +1,92 @@
+<?php
+/**
+ * SPDX-FileCopyrightText: 2026 Hangzhou Domain Zones Technology Co., Ltd.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace Plugins\EduPlugin\Services;
+
+use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Explicit access to the isolated EduPlugin database only.
+ *
+ * No model or service should use DB::table(), DB::connection() with an
+ * implicit/default name, or Eloquent's default connection.
+ */
+final class EduPluginDatabase
+{
+    public function connection(): Connection
+    {
+        $name = config('eduplugin.database.connection');
+        $defaultName = config('database.default');
+
+        if (!is_string($name) || $name === '' || !is_string($defaultName)
+            || $name === $defaultName) {
+            throw new RuntimeException('EduPlugin requires a non-default dedicated database connection.');
+        }
+
+        $plugin = config('database.connections.' . $name);
+        $core = config('database.connections.' . $defaultName);
+
+        if (!is_array($plugin) || !is_array($core)) {
+            throw new RuntimeException('EduPlugin or Core database connection is not configured.');
+        }
+
+        $driver = strtolower((string) ($plugin['driver'] ?? ''));
+        if (!in_array($driver, ['sqlite', 'mysql', 'mariadb', 'pgsql'], true)) {
+            throw new RuntimeException('Unsupported EduPlugin database driver.');
+        }
+
+        if ($this->sameDatabaseTarget($plugin, $core, $driver)) {
+            throw new RuntimeException('EduPlugin database must be physically separate from the Core database.');
+        }
+
+        return DB::connection($name);
+    }
+
+    /**
+     * @param array<string, mixed> $plugin
+     * @param array<string, mixed> $core
+     */
+    private function sameDatabaseTarget(array $plugin, array $core, string $driver): bool
+    {
+        if (strtolower((string) ($core['driver'] ?? '')) !== $driver) {
+            return false;
+        }
+
+        if ($driver === 'sqlite') {
+            $pluginPath = $this->normalizePath((string) ($plugin['database'] ?? ''));
+            $corePath = $this->normalizePath((string) ($core['database'] ?? ''));
+
+            return $pluginPath !== '' && $pluginPath === $corePath;
+        }
+
+        $pluginHost = strtolower((string) ($plugin['host'] ?? ''));
+        $coreHost = strtolower((string) ($core['host'] ?? ''));
+        $pluginPort = (string) ($plugin['port'] ?? '');
+        $corePort = (string) ($core['port'] ?? '');
+        $pluginDatabase = (string) ($plugin['database'] ?? '');
+        $coreDatabase = (string) ($core['database'] ?? '');
+
+        return $pluginHost === $coreHost
+            && $pluginPort === $corePort
+            && $pluginDatabase !== ''
+            && $pluginDatabase === $coreDatabase;
+    }
+
+    private function normalizePath(string $path): string
+    {
+        if ($path === '' || $path === ':memory:') {
+            return $path;
+        }
+
+        $real = realpath($path);
+
+        return $real !== false ? $real : rtrim($path, DIRECTORY_SEPARATOR);
+    }
+}
