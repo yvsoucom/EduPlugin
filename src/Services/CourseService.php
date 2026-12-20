@@ -115,7 +115,7 @@ final class CourseService
             try {
                 $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
                 $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 // Fail closed for malformed identifiers and Core API failures.
                 $membershipByDomain[$domainId] = false;
             }
@@ -164,7 +164,7 @@ final class CourseService
 
         try {
             $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw new AuthorizationException('Core domain membership could not be verified.');
         }
 
