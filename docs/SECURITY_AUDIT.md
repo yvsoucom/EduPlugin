@@ -132,7 +132,7 @@ non-destructive import plan for legacy data.
 
 The isolated foundation now includes:
 - A Composer PSR-4 package manifest for the separately deployed Laravel 12 service.
-- A narrow Core REST client for the current user's `/api/v1/auth/me` identity and Core domain membership. It forwards the existing user bearer token per request, requires HTTPS, rejects redirects, and does not persist or log the token.
+- A transitional Core REST client scaffold for identity and domain membership. Its current bearer-forwarding behavior is **not approved for deployment**: the user's original Core bearer token must never be forwarded to plugin code. Replace it with the shared one-time handoff and authenticated plugin-server redemption contract before enabling any route.
 - An opaque `CoreUserContext`; Core user IDs are stored only as references in plugin-owned rows.
 - An explicit database connection guard that rejects the default/Core connection, same database targets, SQLite in-memory storage, and shared database principals.
 - A new isolated-only schema for courses, units, knowledge items, question types, questions, exams, attempts, and answers. All foreign keys are internal to EduPlugin.
@@ -168,3 +168,29 @@ The course listing and single-course lookup now fail closed:
 This is a defense-in-depth correction. Student enrollment and instructor
 delegation remain unavailable until Core exposes an explicit role/grant
 contract. The isolated runtime and activation gates remain unchanged.
+
+
+## Follow-up finding: plugin identity delegation is not implemented
+
+The current Core API token model authenticates a user but does not authenticate
+which remote plugin server is presenting a token. Forwarding the user's normal
+Core bearer token to EduPlugin would expose a credential with a broader trust
+boundary and would not distinguish EduPlugin from another plugin server.
+
+The shared contract is now defined in the Core repository at
+`docs/plugins/PLUGIN_DELEGATION_AND_IDENTITY.md`:
+
+- Core issues a short-lived, single-use handoff code bound to one eligible
+  plugin, user, domain context, and Core-approved scope set.
+- The EduPlugin server redeems that code using its own supervisor-provisioned
+  server identity (prefer per-plugin mutual TLS).
+- Core issues a short-lived Core-API delegation token bound to that plugin
+  identity, user subject, audience, scopes, domain, and runtime generation.
+- Every Core API request must prove the same plugin-server identity; a
+  self-asserted plugin ID header is not authentication.
+- Core rechecks user status, membership, scope, and object authorization on
+  every request. Background jobs use a separate service identity.
+
+The handoff, redemption, and revocation endpoints are not implemented yet.
+Therefore EduPlugin must remain inactive, and the transitional bearer-forwarding
+client must not be used in a deployed runtime.
