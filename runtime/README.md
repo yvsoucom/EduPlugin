@@ -1,15 +1,25 @@
 # EduPlugin standalone development runtime
 
-This is an isolated process/database smoke-test scaffold, not the completed EduPlugin application API.
+This is an isolated process/database smoke-test scaffold with the Core delegation boundary wired in. It is not yet the completed EduPlugin application API.
 
 ## Start
 
 ```sh
-docker compose -f docker-compose.dev.yml up --build -d
+CORE_API_BASE_URL=https://core.example.com docker compose -f docker-compose.dev.yml up --build -d
 curl http://127.0.0.1:8081/healthz
 ```
 
-The app container is a separate PHP process and PostgreSQL runs in its own named volume. No Core database connection is configured or mounted.
+The app container is a separate PHP process and PostgreSQL runs in its own named volume. No Core database connection is configured or mounted. Set `CORE_API_BASE_URL` to the HTTPS origin of Core; the runtime verifies TLS and introspects every delegated request with Core.
+
+## Current REST contract
+
+- `POST /api/v1/core/shortcodes/render` requires the `shortcodes.render` delegation scope.
+- `POST /api/v1/core/filters/apply` requires the `filters.apply` delegation scope.
+- Both operations verify the opaque bearer credential against `POST /api/v1/plugins/eduplugin/introspect`.
+- The credential is audience-bound to `eduplugin`; the runtime rejects other audiences and missing scopes.
+- Both business operations currently return `503 business_handler_not_ready`. Course, exam, question and score handlers are not implemented in this standalone runtime yet.
+
+Health readiness proves process/database connectivity only. It does not attest business API readiness. Keep Core's EduPlugin instance disabled until the handlers and end-to-end tests are complete. Never pass a browser's personal Core bearer token to this container.
 
 ## Stop
 
@@ -18,9 +28,3 @@ docker compose -f docker-compose.dev.yml down
 ```
 
 Add `-v` only when intentionally deleting the local development database.
-
-## Current boundary
-
-Only `/healthz` and `/api/health` are exposed. All other routes return 404. The endpoint reports process and database readiness only. Course, lesson, question and exam APIs are not enabled yet; they must be registered behind Core-issued, short-lived plugin delegation before user data is exposed. Do not pass a browser's personal Core bearer token to this container.
-
-This scaffold is for local development only. Do not publish it directly to the Internet or reuse its sample database password in a shared environment.
