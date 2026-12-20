@@ -8,9 +8,9 @@
  * integration are implemented and independently verified.
  */
 
-namespace Plugins\\EduPlugin;
+namespace Plugins\EduPlugin;
 
-use Illuminate\\Support\\ServiceProvider;
+use Illuminate\Support\ServiceProvider;
 
 /**
  * Legacy EduPlugin provider.
