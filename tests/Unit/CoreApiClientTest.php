@@ -81,7 +81,7 @@ final class CoreApiClientTest extends TestCase
     {
         Http::preventStrayRequests();
 
-        $this->expectException(\\InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid Core domain identifier.');
 
         (new CoreApiClient())->domainMembership('../17', 'user-token-123');
