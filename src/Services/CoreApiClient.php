@@ -89,10 +89,10 @@ final class CoreApiClient
                 ->get($baseUrl . $path);
 
             return $this->decodeSuccessfulResponse($response);
-        } catch (Throwable $exception) {
+        } catch (Throwable) {
             // Do not include request headers, URL query data, or bearer tokens
             // in exception messages returned to controllers or application logs.
-            throw new RuntimeException('Core API request failed.', 0, $exception);
+            throw new RuntimeException('Core API request failed.');
         }
     }
 
