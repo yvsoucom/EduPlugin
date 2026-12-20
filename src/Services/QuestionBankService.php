@@ -145,6 +145,16 @@ final class QuestionBankService
                 throw new AuthorizationException('Question not found or access denied.');
             }
 
+            $lockedByPublishedExam = $connection->table('edu_exam_questions as eq')
+                ->join('edu_exams as e', 'e.id', '=', 'eq.exam_id')
+                ->where('eq.question_id', $questionId)
+                ->where('e.status', 'published')
+                ->exists();
+
+            if ($lockedByPublishedExam) {
+                throw new RuntimeException('Questions in published exams are immutable.');
+            }
+
             $connection->table('edu_questions')
                 ->where('id', $questionId)
                 ->where('course_id', $courseId)
