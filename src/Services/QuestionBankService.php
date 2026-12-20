@@ -197,6 +197,10 @@ final class QuestionBankService
                 throw new InvalidArgumentException('Choice questions require at least two choices and one correct answer.');
             }
 
+            if ($questionType->code === 'true_false' && $choiceCount !== 2) {
+                throw new InvalidArgumentException('True/false questions must contain exactly two choices.');
+            }
+
             if (in_array($questionType->code, ['single_choice', 'true_false'], true) && $correctCount !== 1) {
                 throw new InvalidArgumentException('This question type requires exactly one correct answer.');
             }
