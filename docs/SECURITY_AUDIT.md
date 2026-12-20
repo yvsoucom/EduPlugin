@@ -148,3 +148,23 @@ This is still an incomplete application. It does not yet implement student enrol
 The EduPlugin service provider is intentionally inert. It does not register
 legacy routes, views, or migrations. This is a containment measure, not a
 completed REST integration or a production-ready plugin runtime.
+
+## Follow-up finding: missing Core domain reference must fail closed
+
+A follow-up review found that owner-scoped course reads previously treated a
+missing `core_domain_id` as sufficient to bypass the Core domain-membership
+check. Although new course creation requires a Core membership response, a
+malformed, imported, or manually altered row could therefore become readable
+without an authoritative Core authorization decision.
+
+The course listing and single-course lookup now fail closed:
+
+- Courses with an empty Core domain reference are not returned.
+- A Core membership lookup must succeed and return `state=member`.
+- A malformed domain identifier or Core API failure does not grant access.
+- Single-course lookup returns an authorization failure if membership cannot
+  be verified; it does not fall back to local ownership alone.
+
+This is a defense-in-depth correction. Student enrollment and instructor
+delegation remain unavailable until Core exposes an explicit role/grant
+contract. The isolated runtime and activation gates remain unchanged.
