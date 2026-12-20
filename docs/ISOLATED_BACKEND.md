@@ -14,12 +14,11 @@ deployed Laravel 12 service.
 
 - Use \`CoreApiClient\` for Core-owned identity and membership lookups.
 - **Do not pass the user's original Core bearer token to EduPlugin.** The
-  current `CoreApiClient` bearer-forwarding implementation is a transitional
-  scaffold and must not be used by a deployed plugin runtime. Replace it with
-  the shared Core plugin-delegation redemption flow before any service is
-  exposed. The plugin must use only a short-lived Core-API delegation token
-  bound to the EduPlugin server identity, user subject, approved scopes,
-  domain context, and verified runtime generation.
+  current `CoreApiClient` deliberately fails closed; it does not send HTTP
+  requests or accept the browser's personal bearer token. Implement the shared
+  Core plugin-delegation flow before enabling any service. The plugin must use
+  only a short-lived credential bound to the EduPlugin runtime identity, user
+  subject, approved scopes, and request context.
 - The Core API URL must be an HTTPS URL configured as
   \`EDUPLUGIN_CORE_API_URL\`; redirects are rejected and requests have short
   connect/overall timeouts.
@@ -32,9 +31,10 @@ deployed Laravel 12 service.
   endpoint; do not work around a denial with direct SQL or a broad plugin token.
 
 Never accept a Core user ID from a browser request as identity. Resolve the
-current user through Core using the delegated Core-API token supplied over the
-authenticated EduPlugin server channel. Do not forward the browser's original
-Core bearer token.
+current user through Core using a validated plugin-bound delegation. Do not
+forward the browser's original Core bearer token. Service methods must not
+accept a user bearer token parameter; the request-scoped CoreApiClient is the
+only future identity source.
 
 ## Database boundary
 
