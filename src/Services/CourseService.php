@@ -36,14 +36,14 @@ final class CourseService
     public function createForCurrentUser(
         string $coreDomainId,
         string $title,
-        string $userBearerToken,
+        
         ?string $description = null
     ): array {
         $coreUser = CoreUserContext::fromCorePayload(
-            $this->coreApi->currentUser($userBearerToken)
+            $this->coreApi->currentUser()
         );
 
-        $membership = $this->coreApi->domainMembership($coreDomainId, $userBearerToken);
+        $membership = $this->coreApi->domainMembership($coreDomainId);
         if (($membership['state'] ?? null) !== 'member') {
             throw new AuthorizationException('Core domain membership is required to create a course.');
         }
@@ -89,10 +89,10 @@ final class CourseService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function listOwnedByCurrentUser(string $userBearerToken): array
+    public function listOwnedByCurrentUser(string ): array
     {
         $coreUser = CoreUserContext::fromCorePayload(
-            $this->coreApi->currentUser($userBearerToken)
+            $this->coreApi->currentUser()
         );
 
         $courses = $this->database->connection()
@@ -113,7 +113,7 @@ final class CourseService
             }
 
             try {
-                $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
+                $membership = $this->coreApi->domainMembership($domainId, );
                 $membershipByDomain[$domainId] = ($membership['state'] ?? null) === 'member';
             } catch (\Throwable) {
                 // Fail closed for malformed identifiers and Core API failures.
@@ -136,14 +136,14 @@ final class CourseService
      *
      * @return array<string, mixed>
      */
-    public function findOwnedByCurrentUser(int $courseId, string $userBearerToken): array
+    public function findOwnedByCurrentUser(int $courseId): array
     {
         if ($courseId < 1) {
             throw new InvalidArgumentException('Invalid course identifier.');
         }
 
         $coreUser = CoreUserContext::fromCorePayload(
-            $this->coreApi->currentUser($userBearerToken)
+            $this->coreApi->currentUser()
         );
 
         $course = $this->database->connection()
@@ -163,7 +163,7 @@ final class CourseService
         }
 
         try {
-            $membership = $this->coreApi->domainMembership($domainId, $userBearerToken);
+            $membership = $this->coreApi->domainMembership($domainId, );
         } catch (\Throwable) {
             throw new AuthorizationException('Core domain membership could not be verified.');
         }
