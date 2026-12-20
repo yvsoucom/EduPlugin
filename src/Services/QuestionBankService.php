@@ -91,7 +91,7 @@ final class QuestionBankService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listForOwnedCourse(int $courseId,  ): array
+    public function listForOwnedCourse(int $courseId): array
     {
         $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
@@ -226,7 +226,7 @@ final class QuestionBankService
         });
     }
 
-    public function delete(int $courseId, int $questionId,  ): void
+    public function delete(int $courseId, int $questionId): void
     {
         $this->courses->findOwnedByCurrentUser($courseId);
         $connection = $this->database->connection();
