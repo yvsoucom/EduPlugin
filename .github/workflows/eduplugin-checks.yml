@@ -5,10 +5,13 @@ on:
     branches:
       - main
       - feature/rest-api-isolation
+      - dev-4
+      - feature/standalone-dev-runtime
   pull_request:
     branches:
       - main
       - feature/rest-api-isolation
+      - dev-4
 
 permissions:
   contents: read
@@ -28,6 +31,6 @@ jobs:
       - name: Validate Composer metadata
         run: composer validate --no-check-publish
       - name: Check PHP syntax
-        run: find src database/migrations/isolated tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find src database/migrations/isolated tests runtime -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run unit tests
         run: vendor/bin/phpunit
