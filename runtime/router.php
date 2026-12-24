@@ -31,31 +31,30 @@ function verifyCoreDelegation(string $requiredScope): array
         respond(503, ['success' => false, 'error' => 'delegation_not_configured']);
     }
 
-    // Require a per-instance client certificate. Never silently downgrade to
-    // bearer-only introspection: the grant must be bound to this mTLS identity.
-    $clientCert = (string) getenv('PLUGIN_MTLS_CLIENT_CERT');
-    $clientKey = (string) getenv('PLUGIN_MTLS_CLIENT_KEY');
-    $caBundle = (string) getenv('CORE_MTLS_CA_BUNDLE');
-    $keyPassphrase = (string) (getenv('PLUGIN_MTLS_CLIENT_KEY_PASSPHRASE') ?: '');
-    if ($clientCert === '' || $clientKey === '' || $caBundle === ''
-        || !is_file($clientCert) || !is_readable($clientCert)
-        || !is_file($clientKey) || !is_readable($clientKey)
-        || !is_file($caBundle) || !is_readable($caBundle)) {
-        respond(503, ['success' => false, 'error' => 'mtls_identity_not_configured']);
+    // The per-instance bearer secret authenticates this runtime independently
+    // of the short-lived user delegation token. Never accept a browser-provided ID.
+    $instanceId = (string) getenv('PLUGIN_INSTANCE_ID');
+    $instanceSecret = (string) getenv('PLUGIN_INSTANCE_SECRET');
+    if (!preg_match('/\\A[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\\z/D', $instanceId)
+        || !preg_match('/\\A[A-Za-z0-9_-]{43}\\z/D', $instanceSecret)) {
+        respond(503, ['success' => false, 'error' => 'instance_identity_not_configured']);
     }
 
+    // HTTPS server authentication remains mandatory. CORE_CA_BUNDLE is an
+    // optional private trust bundle; no client certificate is presented.
     $ssl = [
         'verify_peer' => true,
         'verify_peer_name' => true,
         'allow_self_signed' => false,
-        'cafile' => $caBundle,
-        'local_cert' => $clientCert,
-        'local_pk' => $clientKey,
         'SNI_enabled' => true,
         'disable_compression' => true,
     ];
-    if ($keyPassphrase !== '') {
-        $ssl['passphrase'] = $keyPassphrase;
+    $caBundle = (string) (getenv('CORE_CA_BUNDLE') ?: '');
+    if ($caBundle !== '') {
+        if (!is_file($caBundle) || !is_readable($caBundle)) {
+            respond(503, ['success' => false, 'error' => 'core_trust_bundle_not_configured']);
+        }
+        $ssl['cafile'] = $caBundle;
     }
 
     $context = stream_context_create([
@@ -91,6 +90,7 @@ function verifyCoreDelegation(string $requiredScope): array
     $data = $decoded['data'] ?? null;
     if (($decoded['success'] ?? false) !== true || !is_array($data)
         || ($data['audience'] ?? null) !== $plugin
+        || ($data['instance_id'] ?? null) !== $instanceId
         || !is_int($data['subject_id'] ?? null) || $data['subject_id'] < 1
         || !is_array($data['scopes'] ?? null)
         || !in_array($requiredScope, $data['scopes'], true)) {
