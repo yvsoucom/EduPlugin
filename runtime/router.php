@@ -31,17 +31,45 @@ function verifyCoreDelegation(string $requiredScope): array
         respond(503, ['success' => false, 'error' => 'delegation_not_configured']);
     }
 
+    // Require a per-instance client certificate. Never silently downgrade to
+    // bearer-only introspection: the grant must be bound to this mTLS identity.
+    $clientCert = (string) getenv('PLUGIN_MTLS_CLIENT_CERT');
+    $clientKey = (string) getenv('PLUGIN_MTLS_CLIENT_KEY');
+    $caBundle = (string) getenv('CORE_MTLS_CA_BUNDLE');
+    $keyPassphrase = (string) (getenv('PLUGIN_MTLS_CLIENT_KEY_PASSPHRASE') ?: '');
+    if ($clientCert === '' || $clientKey === '' || $caBundle === ''
+        || !is_file($clientCert) || !is_readable($clientCert)
+        || !is_file($clientKey) || !is_readable($clientKey)
+        || !is_file($caBundle) || !is_readable($caBundle)) {
+        respond(503, ['success' => false, 'error' => 'mtls_identity_not_configured']);
+    }
+
+    $ssl = [
+        'verify_peer' => true,
+        'verify_peer_name' => true,
+        'allow_self_signed' => false,
+        'cafile' => $caBundle,
+        'local_cert' => $clientCert,
+        'local_pk' => $clientKey,
+        'SNI_enabled' => true,
+        'disable_compression' => true,
+    ];
+    if ($keyPassphrase !== '') {
+        $ssl['passphrase'] = $keyPassphrase;
+    }
+
     $context = stream_context_create([
         'http' => [
             'method' => 'POST',
-            'header' => "Accept: application/json\r\nAuthorization: Bearer {$token}\r\nContent-Length: 0\r\n",
+            'header' => "Accept: application/json\\r\\nAuthorization: Bearer {$token}\\r\\nContent-Length: 0\\r\\n",
             'content' => '',
             'timeout' => 3,
             'ignore_errors' => true,
             'follow_location' => 0,
             'max_redirects' => 0,
+            'protocol_version' => 1.1,
         ],
-        'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+        'ssl' => $ssl,
     ]);
 
     $body = @file_get_contents(
