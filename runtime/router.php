@@ -61,7 +61,7 @@ function verifyCoreDelegation(string $requiredScope): array
     $context = stream_context_create([
         'http' => [
             'method' => 'POST',
-            'header' => "Accept: application/json\\r\\nAuthorization: Bearer {$token}\\r\\nContent-Length: 0\\r\\n",
+            'header' => "Accept: application/json\r\nAuthorization: Bearer {$token}\r\nContent-Length: 0\r\n",
             'content' => '',
             'timeout' => 3,
             'ignore_errors' => true,
