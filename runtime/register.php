@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/src/Services/PluginRegistrationClient.php';
 
-use Plugins\\EduPlugin\\Services\\PluginRegistrationClient;
+use Plugins\EduPlugin\Services\PluginRegistrationClient;
 
 $mode = $argv[1] ?? 'poll';
 $scopes = array_values(array_filter(array_map('trim', explode(',', (string) (getenv('PLUGIN_REQUESTED_SCOPES') ?: 'identity.read,posts.read')))));
