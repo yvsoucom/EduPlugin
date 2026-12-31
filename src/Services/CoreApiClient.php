@@ -29,7 +29,7 @@ final class CoreApiClient
     /** @return array<string,mixed> */
     public function currentUser(): array
     {
-        throw new RuntimeException('Core user-profile access is not exposed by the approved plugin API contract.');
+        throw new RuntimeException('Core API delegation is unavailable for user-profile access; the approved plugin API does not expose that route.');
     }
 
     /** @return array<string,mixed> */
@@ -38,7 +38,7 @@ final class CoreApiClient
         if (preg_match('/\A(?:[0-9]+\.)*[0-9]+\z/D', $domainId) !== 1) {
             throw new \InvalidArgumentException('Invalid Core domain identifier.');
         }
-        throw new RuntimeException('Core domain-membership access is not exposed by the approved plugin API contract.');
+        throw new RuntimeException('Core API delegation is unavailable for domain membership; the approved plugin API does not expose that route.');
     }
 
     /** @return array<string,mixed> */
