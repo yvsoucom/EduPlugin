@@ -36,3 +36,19 @@ docker compose -f docker-compose.dev.yml down
 ```
 
 Add `-v` only when intentionally deleting the local development database.
+
+## Core registration identity (new protocol)
+
+The runtime-side Core client uses the Ed25519 registration protocol. It is independent of the plugin's HTTP server process and stores its private identity outside the web root.
+
+Configure:
+
+- `CORE_API_BASE_URL`: the HTTPS Core origin (no path, query, or credentials).
+- `PLUGIN_CORE_PUBLIC_KEY`: the base64url Ed25519 Core public key, provisioned and pinned out-of-band. Do not trust a key merely because it is returned in a registration response.
+- `PLUGIN_IDENTITY_FILE`: optional absolute path for the durable identity file. The default is under the plugin storage directory; the file is written with mode `0600`.
+
+The application can use `PluginRegistrationClient` to submit a signed registration once, then call `poll()` from its existing scheduler. Polling is outbound and short-lived; a pending request can remain pending for days or months without holding a connection open. The client persists its Ed25519 keypair and registration ID, verifies Core receipts against the pinned Core key, and fails closed if the identity file is corrupt.
+
+After Core has separately approved the registration and an administrator has explicitly enabled it, `issueCredential()` obtains a short-lived registration-bound bearer. `CoreApiClient::identity()` and `CoreApiClient::posts()` use that bearer together with a fresh Ed25519 request signature. The plugin never sends a browser user's bearer token to Core.
+
+Approval does not enable API access. Disabled or revoked identities cannot obtain new credentials, and revocation requires a new keypair and registration. Do not enable plugin activation until the complete three-process integration suite has passed.
