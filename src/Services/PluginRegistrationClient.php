@@ -310,7 +310,7 @@ final class PluginRegistrationClient
         }
         try {
             return Protocol::decode($value);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
     }
