@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Plugins\EduPlugin\Services;
 
 use RuntimeException;
+use Yvsou\PluginSdk\Protocol;
 
 /**
  * Durable Ed25519 identity and signed Core registration transport.
@@ -64,14 +65,8 @@ final class PluginRegistrationClient
         $nonce = self::nonce();
         $timestamp = time();
         $public = self::encode($this->state['public_key']);
-        $transcript = self::canonical([
-            'protocol' => 'yvsou-plugin-registration-v1',
-            'details' => $normalized,
-            'public_key' => $public,
-            'nonce' => $nonce,
-            'timestamp' => $timestamp,
-        ]);
-        $signature = self::encode(sodium_crypto_sign_detached($transcript, $this->state['secret_key']));
+        $transcript = Protocol::registrationTranscript($normalized, $public, $nonce, $timestamp);
+        $signature = Protocol::sign($transcript, $this->state['secret_key']);
         $payload = $normalized + [
             'public_key' => $public,
             'nonce' => $nonce,
@@ -100,14 +95,8 @@ final class PluginRegistrationClient
         $nonce = self::nonce();
         $timestamp = time();
         $keyId = $this->keyId();
-        $transcript = self::canonical([
-            'protocol' => 'yvsou-plugin-registration-poll-v1',
-            'registration_id' => $id,
-            'key_id' => $keyId,
-            'nonce' => $nonce,
-            'timestamp' => $timestamp,
-        ]);
-        $signature = self::encode(sodium_crypto_sign_detached($transcript, $this->state['secret_key']));
+        $transcript = Protocol::pollTranscript($id, $keyId, $nonce, $timestamp);
+        $signature = Protocol::sign($transcript, $this->state['secret_key']);
         $query = http_build_query([
             'key_id' => $keyId, 'nonce' => $nonce, 'timestamp' => $timestamp, 'signature' => $signature,
         ], '', '&', PHP_QUERY_RFC3986);
@@ -147,23 +136,22 @@ final class PluginRegistrationClient
         $timestamp = time();
         $nonce = self::nonce();
         $keyId = $this->keyId();
-        $message = self::canonical([
-            'yvsou-plugin-request-v1',
-            strtoupper($method),
+        $message = Protocol::requestTranscript(
+            $method,
             $pathAndQuery,
-            hash('sha256', $body),
+            $body,
             $this->state['registration_id'],
             $keyId,
-            (string) $timestamp,
+            $timestamp,
             $nonce,
             $this->baseUrl,
-        ]);
+        );
         $headers = [
             'X-Plugin-Registration-Id: ' . $this->state['registration_id'],
             'X-Plugin-Key-Id: ' . $keyId,
             'X-Plugin-Timestamp: ' . $timestamp,
             'X-Plugin-Nonce: ' . $nonce,
-            'X-Plugin-Signature: ' . self::encode(sodium_crypto_sign_detached($message, $this->state['secret_key'])),
+            'X-Plugin-Signature: ' . Protocol::sign($message, $this->state['secret_key']),
         ];
         if ($bearer !== null && $bearer !== '') {
             $headers[] = 'Authorization: Bearer ' . $bearer;
@@ -173,7 +161,7 @@ final class PluginRegistrationClient
 
     public function keyId(): string
     {
-        return substr(hash('sha256', $this->state['public_key']), 0, 32);
+        return Protocol::keyId($this->state['public_key']);
     }
 
     private function acceptReceipt(array $response): void
@@ -184,7 +172,7 @@ final class PluginRegistrationClient
         if (!is_array($registration) || $signature === null || $returnedKey === null
             || !hash_equals($this->corePublicKey, $returnedKey)
             || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
-            || !sodium_crypto_sign_verify_detached($signature, self::canonical($registration), $this->corePublicKey)) {
+            || !Protocol::verify(Protocol::canonicalJson($registration), self::encode($signature), $this->corePublicKey)) {
             throw new RuntimeException('Core registration receipt signature or pinned key is invalid.');
         }
         $expectedKeyId = substr(hash('sha256', $this->corePublicKey), 0, 32);
@@ -302,7 +290,7 @@ final class PluginRegistrationClient
 
     private static function canonical(array $value): string
     {
-        return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return Protocol::canonicalJson($value);
     }
 
     private static function nonce(): string
@@ -312,7 +300,7 @@ final class PluginRegistrationClient
 
     private static function encode(string $value): string
     {
-        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+        return Protocol::encode($value);
     }
 
     private static function decode(string $value): ?string
@@ -320,7 +308,10 @@ final class PluginRegistrationClient
         if ($value === '' || !preg_match('/\A[A-Za-z0-9_-]+\z/D', $value)) {
             return null;
         }
-        $decoded = base64_decode(strtr($value, '-_', '+/') . str_repeat('=', (4 - strlen($value) % 4) % 4), true);
-        return is_string($decoded) ? $decoded : null;
+        try {
+            return Protocol::decode($value);
+        } catch (\\Throwable) {
+            return null;
+        }
     }
 }
