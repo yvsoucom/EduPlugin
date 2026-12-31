@@ -6,7 +6,8 @@
   "license": "GPL-3.0-or-later OR LicenseRef-Proprietary",
   "require": {
     "php": "^8.2",
-    "laravel/framework": "^12.0"
+    "laravel/framework": "^12.0",
+    "yvsou/plugin-sdk": "dev-plugin-sdk-v1"
   },
   "autoload": {
     "psr-4": {
@@ -24,5 +25,11 @@
   },
   "require-dev": {
     "phpunit/phpunit": "^11.5"
-  }
+  },
+  "repositories": [
+    {
+      "type": "vcs",
+      "url": "https://github.com/yvsoucom/yvsou-cms"
+    }
+  ]
 }
