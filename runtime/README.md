@@ -52,3 +52,19 @@ The application can use `PluginRegistrationClient` to submit a signed registrati
 After Core has separately approved the registration and an administrator has explicitly enabled it, `issueCredential()` obtains a short-lived registration-bound bearer. `CoreApiClient::identity()` and `CoreApiClient::posts()` use that bearer together with a fresh Ed25519 request signature. The plugin never sends a browser user's bearer token to Core.
 
 Approval does not enable API access. Disabled or revoked identities cannot obtain new credentials, and revocation requires a new keypair and registration. Do not enable plugin activation until the complete three-process integration suite has passed.
+
+### Register and poll
+
+After provisioning the pinned Core public key and HTTPS origin, run the one-time registration command from the plugin repository:
+
+```sh
+php runtime/register.php register
+```
+
+Schedule the following command using the plugin application's existing scheduler while approval is pending:
+
+```sh
+php runtime/register.php poll
+```
+
+The poll command is short-lived and makes one signed outbound request; it does not hold a connection open. Use a persisted scheduler/backoff policy (for example 1 minute, 5 minutes, 15 minutes, then hourly) so pending requests can safely remain pending for long periods. Both commands print only the registration ID, status, and approved scopes; they never print private keys or bearer credentials.
