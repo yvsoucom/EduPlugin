@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 namespace Plugins\EduPlugin\Services;
 
-use Yvsou\\PluginSdk\\RegistrationClient;
+use Yvsou\PluginSdk\RegistrationClient;
 
 /**
  * Plugin-specific configuration adapter around the shared protocol client.
