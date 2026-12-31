@@ -7,7 +7,7 @@
   "require": {
     "php": "^8.2",
     "laravel/framework": "^12.0",
-    "yvsou/plugin-sdk": "dev-plugin-sdk-v1"
+    "yvsou/plugin-sdk": "1.0.0"
   },
   "autoload": {
     "psr-4": {
@@ -28,8 +28,28 @@
   },
   "repositories": [
     {
-      "type": "vcs",
-      "url": "https://github.com/yvsoucom/yvsou-cms"
+      "type": "package",
+      "package": {
+        "name": "yvsou/plugin-sdk",
+        "version": "1.0.0",
+        "type": "library",
+        "license": "GPL-3.0-or-later",
+        "require": {
+          "php": "^8.2",
+          "ext-json": "*",
+          "ext-sodium": "*"
+        },
+        "source": {
+          "type": "git",
+          "url": "https://github.com/yvsoucom/yvsou-cms.git",
+          "reference": "691cf19cb325873c6b503768365f39cfe4c22cb9"
+        },
+        "autoload": {
+          "psr-4": {
+            "Yvsou\\PluginSdk\\": "src/"
+          }
+        }
+      }
     }
   ]
 }
