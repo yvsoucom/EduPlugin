@@ -1,50 +1,55 @@
 <?php
 /**
- * SPDX-FileCopyrightText: 2026 Hangzhou Domain Zones Technology Co., Ltd.
+ * SPDX-FileCopyrightText: 2027 Hangzhou Domain Zones Technology Co., Ltd.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-
 declare(strict_types=1);
 
 namespace Plugins\EduPlugin\Services;
 
-use InvalidArgumentException;
 use RuntimeException;
 
-/**
- * Fail-closed placeholder for the future Core delegation transport.
- *
- * Ordinary browser/Core user bearer tokens must never be passed into this
- * plugin process. The isolated runtime identity and Core delegation protocol
- * are not implemented yet, so no Core API request is currently permitted.
- */
+/** Signed, registration-bound Core API access. Browser user tokens are never accepted here. */
 final class CoreApiClient
 {
-    /**
-     * Resolve the subject from a runtime-bound Core delegation.
-     *
-     * @return array<string, mixed>
-     */
-    public function currentUser(): array
+    public function __construct(private readonly ?PluginRegistrationClient $registration = null) {}
+
+    /** @return array<string,mixed> */
+    public function identity(): array
     {
-        throw new RuntimeException(
-            'Core API delegation is unavailable until the isolated plugin identity is provisioned.'
-        );
+        return $this->request('GET', '/api/v1/plugins/core/identity');
     }
 
-    /**
-     * Resolve current Core membership using the same request-scoped delegation.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string,mixed> */
+    public function posts(): array
+    {
+        return $this->request('GET', '/api/v1/plugins/core/posts');
+    }
+
+    /** @return array<string,mixed> */
+    public function currentUser(): array
+    {
+        throw new RuntimeException('Core user-profile access is not exposed by the approved plugin API contract.');
+    }
+
+    /** @return array<string,mixed> */
     public function domainMembership(string $domainId): array
     {
         if (preg_match('/\A(?:[0-9]+\.)*[0-9]+\z/D', $domainId) !== 1) {
-            throw new InvalidArgumentException('Invalid Core domain identifier.');
+            throw new \InvalidArgumentException('Invalid Core domain identifier.');
         }
+        throw new RuntimeException('Core domain-membership access is not exposed by the approved plugin API contract.');
+    }
 
-        throw new RuntimeException(
-            'Core API delegation is unavailable until the isolated plugin identity is provisioned.'
-        );
+    /** @return array<string,mixed> */
+    private function request(string $method, string $path): array
+    {
+        $client = $this->registration ?? new PluginRegistrationClient();
+        $credential = $client->issueCredential();
+        $token = $credential['access_token'] ?? null;
+        if (!is_string($token) || $token === '') {
+            throw new RuntimeException('Core did not issue a plugin-bound bearer credential.');
+        }
+        return $client->signedRequest($method, $path, '', $token);
     }
 }
