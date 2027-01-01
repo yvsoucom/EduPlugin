@@ -169,40 +169,6 @@ function renderCourseList(PDO $db, int $subjectId): string
 }
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-if ($path === '/internal/healthz') {
-    $expectedId = (string) getenv('PLUGIN_INSTANCE_ID');
-    $expectedSecret = (string) getenv('PLUGIN_INSTANCE_SECRET');
-    $claimedId = (string) ($_SERVER['HTTP_X_PLUGIN_INSTANCE_ID'] ?? '');
-    $authorization = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-    $bearer = preg_match('/\\ABearer ([A-Za-z0-9_-]{43})\\z/D', $authorization, $match) === 1
-        ? $match[1]
-        : '';
-
-    if (!preg_match('/\\A[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\\z/D', $expectedId)
-        || !preg_match('/\\A[A-Za-z0-9_-]{43}\\z/D', $expectedSecret)) {
-        respond(503, ['success' => false, 'error' => 'instance_identity_not_configured']);
-    }
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'
-        || !hash_equals($expectedId, $claimedId)
-        || $bearer === ''
-        || !hash_equals($expectedSecret, $bearer)) {
-        respond(401, ['success' => false, 'error' => 'instance_authentication_failed']);
-    }
-
-    respond(200, ['status' => 'ok', 'instance_id' => $expectedId]);
-}
-
-if ($path === '/healthz' || $path === '/api/health') {
-    $db = database();
-    ensureCourseTable($db);
-    respond(200, ['success' => true, 'data' => [
-        'service' => 'eduplugin',
-        'status' => 'ready',
-        'database' => 'connected',
-        'shortcode_api' => 'course-list-ready',
-        'course_create_api' => 'disabled_pending_core_domain_authorization',
-    ]]);
-}
 
 $operations = [
     '/api/v1/core/shortcodes/render' => 'shortcodes.render',
