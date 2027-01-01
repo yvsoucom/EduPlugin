@@ -5,11 +5,10 @@ services:
       context: .
       dockerfile: runtime/Dockerfile
     environment:
-      APP_ENV: local
-      PLUGIN_NAME: eduplugin
       PLUGIN_ID: eduplugin
       CORE_API_BASE_URL: ${CORE_API_BASE_URL:-}
-      PLUGIN_PORT: "8081"
+      PLUGIN_CORE_PUBLIC_KEY: ${PLUGIN_CORE_PUBLIC_KEY:-}
+      PLUGIN_IDENTITY_FILE: /opt/plugin/storage/plugin-identity.json
       DB_HOST: db
       DB_PORT: "5432"
       DB_DATABASE: eduplugin
@@ -17,6 +16,8 @@ services:
       DB_PASSWORD: ${EDUPLUGIN_DB_PASSWORD:-eduplugin-local-only}
     ports:
       - "127.0.0.1:${EDUPLUGIN_PORT:-8081}:8081"
+    volumes:
+      - plugin-identity:/opt/plugin/storage
     depends_on:
       db:
         condition: service_healthy
@@ -37,3 +38,4 @@ services:
     restart: unless-stopped
 volumes:
   eduplugin-db:
+  plugin-identity:
