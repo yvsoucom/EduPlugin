@@ -15,7 +15,7 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 use Yvsou\PluginSdk\RegistrationClient;
 
 $mode = $argv[1] ?? 'poll';
-$scopes = array_values(array_filter(array_map('trim', explode(',', (string) (getenv('PLUGIN_REQUESTED_SCOPES') ?: 'identity.read,posts.read')))));
+$scopes = array_values(array_filter(array_map('trim', explode(',', (string) (getenv('PLUGIN_REQUESTED_SCOPES') ?: 'shortcodes.render,filters.apply')))));
 $client = new PluginRegistrationClient();
 
 try {
