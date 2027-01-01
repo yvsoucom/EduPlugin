@@ -9,6 +9,7 @@ services:
       CORE_API_BASE_URL: ${CORE_API_BASE_URL:-}
       PLUGIN_CORE_PUBLIC_KEY: ${PLUGIN_CORE_PUBLIC_KEY:-}
       PLUGIN_IDENTITY_FILE: /opt/plugin/storage/plugin-identity.json
+      PLUGIN_PUBLIC_BASE_URL: ${PLUGIN_PUBLIC_BASE_URL:-}
       DB_HOST: db
       DB_PORT: "5432"
       DB_DATABASE: eduplugin
