@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Plugins\EduPlugin\Services;
 
 use RuntimeException;
+use Yvsou\\PluginSdk\\DelegationVerifier;
 
 /** Signed, registration-bound Core API access. Browser user tokens are never accepted here. */
 final class CoreApiClient
@@ -31,6 +32,13 @@ final class CoreApiClient
     {
         $client = $this->registration ?? new PluginRegistrationClient();
         return $client->introspectDelegation('eduplugin', $delegationToken);
+    }
+
+    /** @return array{subject_id:int,plugin:string,scopes:list<string>,expires_at:string} */
+    public function verifyUserDelegation(string $delegationToken, string $requiredScope): array
+    {
+        $client = $this->registration ?? new PluginRegistrationClient();
+        return (new DelegationVerifier($client, 'eduplugin'))->verify($delegationToken, $requiredScope);
     }
 
     /** @return array<string,mixed> */
