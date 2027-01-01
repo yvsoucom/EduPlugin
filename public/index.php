@@ -13,7 +13,7 @@ try {
     $verifier = new DelegationVerifier($registration, 'eduplugin');
     $kernel = new PluginApiKernel(
         'eduplugin',
-        static fn (string $token, string $scope): array => $verifier->verify($token, $scope),
+        fn (string $token, string $scope): array => $verifier->verify($token, $scope),
         [
             'sdk-status' => static fn (array $attributes, string $content, array $claims): string =>
                 '<section class="plugin-connection" data-plugin="eduplugin">EduPlugin independent process connected</section>',
