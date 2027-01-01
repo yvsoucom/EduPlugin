@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /opt/plugin
-COPY composer.json ./
+COPY runtime/composer.json ./composer.json
 RUN composer update --no-dev --prefer-dist --no-interaction --no-progress --classmap-authoritative
 COPY runtime/router.php /opt/plugin/runtime/router.php
 COPY runtime/register.php /opt/plugin/runtime/register.php
