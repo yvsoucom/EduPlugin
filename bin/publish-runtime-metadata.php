@@ -3,9 +3,9 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Proprietary */
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/vendor/autoload.php';
-
 use Plugins\EduPlugin\Services\PluginRegistrationClient;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
 
 $endpoint = rtrim((string) getenv('PLUGIN_PUBLIC_BASE_URL'), '/');
 $parts = parse_url($endpoint);
