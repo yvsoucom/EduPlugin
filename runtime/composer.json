@@ -1,0 +1,39 @@
+{
+  "$schema": "https://getcomposer.org/schema.json",
+  "name": "yvsou/runtime-eduplugin",
+  "type": "project",
+  "description": "Standalone EduPlugin HTTP runtime dependencies",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": "^8.2",
+    "ext-json": "*",
+    "ext-sodium": "*",
+    "yvsou/plugin-sdk": "1.1.0"
+  },
+  "repositories": [
+    {
+      "type": "package",
+      "package": {
+        "name": "yvsou/plugin-sdk",
+        "version": "1.1.0",
+        "type": "library",
+        "license": "Apache-2.0",
+        "require": {
+          "php": "^8.2",
+          "ext-json": "*",
+          "ext-sodium": "*"
+        },
+        "source": {
+          "type": "git",
+          "url": "https://github.com/yvsoucom/YVSOU-Plugin-SDK.git",
+          "reference": "2a254eab788947c59c4a7d818f21e25e17833d2f"
+        },
+        "autoload": {
+          "psr-4": {
+            "Yvsou\\PluginSdk\\": "packages/php/src/"
+          }
+        }
+      }
+    }
+  ]
+}
