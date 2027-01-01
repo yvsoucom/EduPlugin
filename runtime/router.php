@@ -116,6 +116,18 @@ try {
                 return (int) $statement->fetchColumn();
             },
         ],
+        [
+            ['id' => 'education', 'label' => 'Education', 'children' => [
+                ['id' => 'courses', 'label' => 'My courses', 'action' => 'course-list'],
+            ]],
+        ],
+        [
+            'course-list' => static function (array $arguments, array $claims): string {
+                $db = database();
+                ensureCourseTable($db);
+                return renderCourseList($db, (int) $claims['subject_id']);
+            },
+        ],
     );
 
     $headers = function_exists('getallheaders') ? getallheaders() : [];
