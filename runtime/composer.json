@@ -26,7 +26,7 @@
         "source": {
           "type": "git",
           "url": "https://github.com/yvsoucom/YVSOU-Plugin-SDK.git",
-          "reference": "9745063f933c95e880ff3c6468f48db8a656e3a3"
+          "reference": "1b24314a4fac2266f4545e1b4c2badc3c348aa60"
         },
         "autoload": {
           "psr-4": {
