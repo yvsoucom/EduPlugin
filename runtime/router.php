@@ -5,6 +5,7 @@
  */
 declare(strict_types=1);
 
+use Yvsou\PluginSdk\DelegationVerifier;
 use Yvsou\PluginSdk\PluginApiKernel;
 use Yvsou\PluginSdk\RegistrationClient;
 
