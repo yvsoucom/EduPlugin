@@ -4,9 +4,10 @@
   "type": "plugin",
   "description": "Independent EduPlugin runtime. Core integration is API-only.",
   "api": {
-    "protocol": "yvsou-plugin-api-v1",
     "shortcode_endpoint": "/api/v1/core/shortcodes/render",
-    "filter_endpoint": "/api/v1/core/filters/apply"
+    "filter_endpoint": "/api/v1/core/filters/apply",
+    "sdk_package": "yvsou/plugin-sdk",
+    "sdk_version": "1.1.0"
   },
   "shortcodes": {
     "course-list": "course-list"
