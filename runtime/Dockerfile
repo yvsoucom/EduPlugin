@@ -7,6 +7,8 @@ WORKDIR /opt/plugin
 COPY composer.json ./
 RUN composer update --no-dev --prefer-dist --no-interaction --no-progress --classmap-authoritative
 COPY runtime/router.php /opt/plugin/runtime/router.php
+COPY runtime/register.php /opt/plugin/runtime/register.php
+COPY bin/publish-runtime-metadata.php /opt/plugin/bin/publish-runtime-metadata.php
 RUN mkdir -p /opt/plugin/storage && chown -R www-data:www-data /opt/plugin
 USER www-data
 EXPOSE 8081
