@@ -55,8 +55,8 @@ jobs:
             status="$(curl -sS -o "$RUNNER_TEMP/plugin-response.json" -w '%{http_code}' \
               -H 'Content-Type: application/json' \
               -d '{"tag":"course-list"}' \
-              http://127.0.0.1:8097/api/v1/core/shortcodes/render || true)"
-            [ -n "$status" ] && break
+              http://127.0.0.1:8097/api/v1/core/shortcodes/render 2>/dev/null || true)"
+            [ "$status" = "401" ] && break
             sleep 1
           done
           test "$status" = "401"
