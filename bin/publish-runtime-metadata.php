@@ -16,7 +16,7 @@ if (!$parts || ($parts['scheme'] ?? null) !== 'https' || empty($parts['host'])
     exit(2);
 }
 
-$client = new PluginRegistrationClient();
+$client = new RegistrationClient();
 $registration = $client->poll();
 if (!in_array($registration['status'] ?? null, ['registered', 'enabled', 'disabled'], true)) {
     fwrite(STDERR, "Registration must be approved before publishing the endpoint.\n");

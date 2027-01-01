@@ -94,23 +94,11 @@ $plugin = 'eduplugin';
 
 try {
     $client = new RegistrationClient();
+    $verifier = new DelegationVerifier($client, $plugin);
     $kernel = new PluginApiKernel(
         $plugin,
-        static function (string $token, string $operation) use ($client, $plugin): array {
-            $response = $client->introspectDelegation($plugin, $token);
-            if (($response['success'] ?? false) !== true
-                || ($response['plugin'] ?? null) !== $plugin
-                || !is_int($response['subject_id'] ?? null)
-                || !is_array($response['scopes'] ?? null)
-                || !in_array($operation, $response['scopes'], true)) {
-                throw new RuntimeException('Core delegation was rejected.');
-            }
-            return [
-                'plugin' => $response['plugin'],
-                'subject_id' => $response['subject_id'],
-                'scopes' => $response['scopes'],
-                'expires_at' => $response['expires_at'] ?? null,
-            ];
+        static function (string $token, string $operation, string $resource) use ($verifier): array {
+            return $verifier->verify($token, $operation, $resource);
         },
         [
             'course-list' => static function (array $attributes, string $content, array $claims): string {

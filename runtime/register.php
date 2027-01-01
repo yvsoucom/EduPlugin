@@ -16,7 +16,7 @@ use Yvsou\PluginSdk\RegistrationClient;
 
 $mode = $argv[1] ?? 'poll';
 $scopes = array_values(array_filter(array_map('trim', explode(',', (string) (getenv('PLUGIN_REQUESTED_SCOPES') ?: 'shortcodes.render,filters.apply')))));
-$client = new PluginRegistrationClient();
+$client = new RegistrationClient();
 
 try {
     if ($mode === 'register') {
