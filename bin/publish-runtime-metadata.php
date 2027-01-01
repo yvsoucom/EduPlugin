@@ -3,7 +3,7 @@
 /** SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Proprietary */
 declare(strict_types=1);
 
-use Plugins\EduPlugin\Services\PluginRegistrationClient;
+use Yvsou\PluginSdk\RegistrationClient;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
