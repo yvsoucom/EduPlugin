@@ -27,6 +27,13 @@ final class CoreApiClient
     }
 
     /** @return array<string,mixed> */
+    public function introspectUserDelegation(string $delegationToken): array
+    {
+        $client = $this->registration ?? new PluginRegistrationClient();
+        return $client->introspectDelegation('eduplugin', $delegationToken);
+    }
+
+    /** @return array<string,mixed> */
     public function currentUser(): array
     {
         throw new RuntimeException('Core API delegation is unavailable for user-profile access; the approved plugin API does not expose that route.');
