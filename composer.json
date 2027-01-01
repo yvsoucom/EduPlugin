@@ -33,7 +33,7 @@
         "name": "yvsou/plugin-sdk",
         "version": "1.1.0",
         "type": "library",
-        "license": "GPL-3.0-or-later",
+        "license": "Apache-2.0",
         "require": {
           "php": "^8.2",
           "ext-json": "*",
@@ -41,12 +41,12 @@
         },
         "source": {
           "type": "git",
-          "url": "https://github.com/yvsoucom/yvsou-cms.git",
-          "reference": "cd83c8ddd41cd8f4289982443854a538f49de81f"
+          "url": "https://github.com/yvsoucom/YVSOU-Plugin-SDK.git",
+          "reference": "726e45039ed2a92b89d3ac62e46a7a2a5e5dd8e9"
         },
         "autoload": {
           "psr-4": {
-            "Yvsou\\PluginSdk\\": "src/"
+            "Yvsou\\PluginSdk\\": "packages/php/src/"
           }
         }
       }
