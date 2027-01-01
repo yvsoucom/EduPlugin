@@ -40,5 +40,27 @@ jobs:
           php -l runtime/register.php
           php -l bin/publish-runtime-metadata.php
           composer validate --no-check-publish runtime/composer.json
+      - name: Boot the real plugin HTTP router (unauthenticated boundary smoke test)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/plugin-storage"
+          export CORE_API_BASE_URL="https://core.invalid"
+          export PLUGIN_CORE_PUBLIC_KEY="$(php -r '$kp=sodium_crypto_sign_keypair(); echo rtrim(strtr(base64_encode(sodium_crypto_sign_publickey($kp)), "+/", "-_"), "=");')"
+          export PLUGIN_IDENTITY_FILE="$RUNNER_TEMP/plugin-storage/identity.json"
+          php -S 127.0.0.1:8097 -t runtime runtime/router.php > "$RUNNER_TEMP/plugin-router.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          status=""
+          for attempt in $(seq 1 30); do
+            status="$(curl -sS -o "$RUNNER_TEMP/plugin-response.json" -w '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -d '{"tag":"course-list"}' \
+              http://127.0.0.1:8097/api/v1/core/shortcodes/render || true)"
+            [ -n "$status" ] && break
+            sleep 1
+          done
+          test "$status" = "401"
+          grep -q '"error":"delegation_required"' "$RUNNER_TEMP/plugin-response.json"
+          ! grep -q 'Class .*DelegationVerifier.* not found' "$RUNNER_TEMP/plugin-router.log"
       - name: Build standalone runtime image
         run: docker build --file runtime/Dockerfile --tag eduplugin-runtime-ci .
