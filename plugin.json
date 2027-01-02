@@ -2,10 +2,18 @@
   "name": "EduPlugin",
   "version": "1.0.0",
   "type": "plugin",
-  "description": "EduPlugin that support education and elearning.",
+  "description": "Independent EduPlugin runtime. Core integration is API-only.",
+  "api": {
+    "shortcode_endpoint": "/api/v1/core/shortcodes/render",
+    "filter_endpoint": "/api/v1/core/filters/apply",
+    "sdk_package": "yvsou/plugin-sdk",
+    "sdk_version": "1.1.0"
+  },
   "shortcodes": {
-    "exam": "exam_handler",
-    "score": "user_score_handler"
+    "course-list": "course-list"
+  },
+  "filters": {
+    "course-count": "course-count"
   },
   "menus": {
     "name": "Online exam",

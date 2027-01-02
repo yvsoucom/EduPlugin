@@ -1,48 +1,47 @@
-SPDX-FileCopyrightText: 2025 Hangzhou Domain Zones Technology Co., Ltd.
-SPDX-FileContributor: Lican Huang
-SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Proprietary
- 
-## About EduPlugin
-  
-EduPlugin is plugin to support education  and elearning for yvsou-cms.
-**yvsou-cms** is a powerful content management system developed with Laravel by Hangzhou Domain Zones Technology Co., Ltd.  It features fine-grained permission control, dynamic directory structures, and is designed for extensibility and commercial readiness.  yvsou-cms is a newly redeveloped content management system built with Laravel, encompassing the core functionalities of the DSCloud Platform, which was originally launched in 2011 by Hangzhou Domain Zones Technology Co., Ltd.
+# EduPlugin independent process
 
----
-  
+EduPlugin is deployed as an independent PHP process. Core does not start,
+stop, restart, supervise, or health-check this process.
 
-## 🛡️ License Options
+## Registration and endpoint publication
 
-EduPlugin uses **dual licensing** to support both open-source and commercial use:
+1. Configure CORE_API_BASE_URL, PLUGIN_CORE_PUBLIC_KEY, and
+   PLUGIN_IDENTITY_FILE in the plugin process environment.
+2. Run php bin/register.php. The request remains pending until a Core
+   administrator approves the registration and requested scopes.
+3. Deploy this application behind an HTTPS web server and PHP-FPM. The public
+   document root is this repository's public/ directory.
+4. Set PLUGIN_PUBLIC_BASE_URL to the HTTPS origin and run
+   php bin/publish-runtime-metadata.php. This signs and publishes the
+   namespace and endpoint in the Core registration record.
+5. An administrator must separately enable the plugin in Core.
 
- ## Legal and Contribution Info
+The process does not become enabled merely because it starts or publishes an
+endpoint. Core dispatches only when the registration is enabled and the
+requested scope is approved.
 
-- 📜 [License (GPLv3)](./LICENSE.txt) — Open source terms under GPLv3  
-- 💼 [Commercial License](./COMMERCIAL-LICENSE.md) — Terms for commercial usage and premium features  
-- 🤝 [Contributing Guide](./CONTRIBUTING.md) — How to contribute and contributor rights  
+## Delegated HTTP API
 
+- POST /api/v1/core/shortcodes/render
+- POST /api/v1/core/filters/apply
 
- Dual License Rights Overview: GPLv3 vs Commercial
-+---------------------+-------------------------+-----------------------------+
-|                     | 👩‍💻 Contributor (GPLv3)  | 💼 Commercial User           |
-+---------------------+-------------------------+-----------------------------+
-| Use Freely          | ✅ Yes                  | ✅ Yes                      |
-| Modify              | ✅ Yes                  | ✅ Yes                      |
-| Share/Redistribute  | ✅ Yes (GPL required)   | ✅ Yes (no GPL required)    |
-| Attribution         | ✅ Required             | ❌ Not required             |
-| Private Use Only    | ✅ Yes                  | ✅ Yes                      |
-| Legal Support       | ❌ No                   | ✅ Yes                      |
-| Pay License Fee     | ❌ No                   | ✅ Yes (if not GPL)         |
-+---------------------+-------------------------+-----------------------------+
+Core sends a short-lived one-time user delegation bearer. The plugin verifies
+it by calling Core's signed introspection API through the shared SDK. The
+plugin checks the exact namespace, expiry, and required scope before invoking
+a handler. The sdk-status shortcode is a transport smoke test; business
+shortcodes and filters must be implemented as plugin-owned handlers before
+production activation.
 
-## Dev guide
+## Environment
 
-# Clone your repository from GitHub
-git clone https://github.com/yvsoucom/EduPlugin.git
+- CORE_API_BASE_URL: Core HTTPS origin.
+- PLUGIN_CORE_PUBLIC_KEY: pinned Core Ed25519 public key.
+- PLUGIN_IDENTITY_FILE: private plugin identity state file.
+- PLUGIN_PUBLIC_BASE_URL: this plugin's HTTPS origin.
+- PLUGIN_VERSION: published plugin version.
+- PLUGIN_OPERATOR: registration operator label.
+- PLUGIN_DEPLOYMENT_TYPE: local or remote.
 
- 
- 
- 
- 
- 
-
- 
+Keep the identity file private and back it up securely. Do not copy it into
+Core or another plugin. Use a dedicated OS account and keep secrets outside
+the public document root.

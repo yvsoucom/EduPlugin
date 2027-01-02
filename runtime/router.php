@@ -5,6 +5,12 @@
  */
 declare(strict_types=1);
 
+use Yvsou\PluginSdk\DelegationVerifier;
+use Yvsou\PluginSdk\PluginApiKernel;
+use Yvsou\PluginSdk\RegistrationClient;
+
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -13,63 +19,6 @@ function respond(int $status, array $payload): never
     http_response_code($status);
     echo json_encode($payload, JSON_THROW_ON_ERROR);
     exit;
-}
-
-function verifyCoreDelegation(string $requiredScope): array
-{
-    $plugin = (string) (getenv('PLUGIN_ID') ?: 'eduplugin');
-    $coreBase = rtrim((string) getenv('CORE_API_BASE_URL'), '/');
-    $parts = parse_url($coreBase);
-    $header = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-    $token = preg_match('/\ABearer ([A-Za-z0-9]{32,128})\z/D', $header, $match) === 1
-        ? $match[1]
-        : '';
-
-    if ($plugin !== 'eduplugin' || !$parts || ($parts['scheme'] ?? null) !== 'https'
-        || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
-        || isset($parts['query']) || isset($parts['fragment']) || $token === '') {
-        respond(503, ['success' => false, 'error' => 'delegation_not_configured']);
-    }
-
-    $context = stream_context_create([
-        'http' => [
-            'method' => 'POST',
-            'header' => "Accept: application/json\r\nAuthorization: Bearer {$token}\r\nContent-Length: 0\r\n",
-            'content' => '',
-            'timeout' => 3,
-            'ignore_errors' => true,
-            'follow_location' => 0,
-            'max_redirects' => 0,
-        ],
-        'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
-    ]);
-
-    $body = @file_get_contents(
-        $coreBase . '/api/v1/plugins/' . $plugin . '/introspect',
-        false,
-        $context
-    );
-    $statusLine = $http_response_header[0] ?? '';
-    if (!is_string($body) || !str_contains($statusLine, ' 200 ')) {
-        respond(401, ['success' => false, 'error' => 'invalid_core_delegation']);
-    }
-
-    try {
-        $decoded = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
-    } catch (Throwable) {
-        respond(401, ['success' => false, 'error' => 'invalid_core_delegation']);
-    }
-
-    $data = $decoded['data'] ?? null;
-    if (($decoded['success'] ?? false) !== true || !is_array($data)
-        || ($data['audience'] ?? null) !== $plugin
-        || !is_int($data['subject_id'] ?? null) || $data['subject_id'] < 1
-        || !is_array($data['scopes'] ?? null)
-        || !in_array($requiredScope, $data['scopes'], true)) {
-        respond(403, ['success' => false, 'error' => 'delegation_scope_denied']);
-    }
-
-    return $data;
 }
 
 function database(): PDO
@@ -140,60 +89,61 @@ function renderCourseList(PDO $db, int $subjectId): string
     return $html . '</ul>';
 }
 
+
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-if ($path === '/healthz' || $path === '/api/health') {
-    $db = database();
-    ensureCourseTable($db);
-    respond(200, ['success' => true, 'data' => [
-        'service' => 'eduplugin',
-        'status' => 'ready',
-        'database' => 'connected',
-        'shortcode_api' => 'course-list-ready',
-        'course_create_api' => 'disabled_pending_core_domain_authorization',
-    ]]);
-}
+$plugin = 'eduplugin';
 
-$operations = [
-    '/api/v1/core/shortcodes/render' => 'shortcodes.render',
-    '/api/v1/core/filters/apply' => 'filters.apply',
-];
-if (!isset($operations[$path]) || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-    respond(404, ['success' => false, 'error' => 'route_not_available']);
-}
-
-$length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-if ($length < 0 || $length > 131072) {
-    respond(413, ['success' => false, 'error' => 'request_too_large']);
-}
-if (!str_contains(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'application/json')) {
-    respond(415, ['success' => false, 'error' => 'json_required']);
-}
-
-$identity = verifyCoreDelegation($operations[$path]);
-$raw = file_get_contents('php://input');
 try {
-    $payload = json_decode(is_string($raw) ? $raw : '', true, 32, JSON_THROW_ON_ERROR);
-} catch (Throwable) {
-    respond(400, ['success' => false, 'error' => 'invalid_json']);
-}
-if (!is_array($payload)) {
-    respond(400, ['success' => false, 'error' => 'invalid_payload']);
-}
+    $client = new RegistrationClient();
+    $verifier = new DelegationVerifier($client, $plugin);
+    $kernel = new PluginApiKernel(
+        $plugin,
+        static function (string $token, string $operation, string $resource) use ($verifier): array {
+            return $verifier->verify($token, $operation, $resource);
+        },
+        [
+            'course-list' => static function (array $attributes, string $content, array $claims): string {
+                $db = database();
+                ensureCourseTable($db);
+                return renderCourseList($db, (int) $claims['subject_id']);
+            },
+        ],
+        [
+            'course-count' => static function (mixed $value, array $arguments, array $claims): mixed {
+                $db = database();
+                ensureCourseTable($db);
+                $statement = $db->prepare('SELECT COUNT(*) FROM edu_courses WHERE core_owner_user_id = :owner');
+                $statement->execute(['owner' => (string) $claims['subject_id']]);
+                return (int) $statement->fetchColumn();
+            },
+        ],
+        [
+            ['id' => 'education', 'label' => 'Education', 'children' => [
+                ['id' => 'courses', 'label' => 'My courses', 'action' => 'course-list'],
+            ]],
+        ],
+        [
+            'course-list' => static function (array $arguments, array $claims): string {
+                $db = database();
+                ensureCourseTable($db);
+                return renderCourseList($db, (int) $claims['subject_id']);
+            },
+        ],
+    );
 
-$db = database();
-ensureCourseTable($db);
-
-if ($path === '/api/v1/core/shortcodes/render') {
-    if (($payload['tag'] ?? null) !== 'course-list') {
-        respond(404, ['success' => false, 'error' => 'shortcode_not_found']);
-    }
-    $html = renderCourseList($db, $identity['subject_id']);
-    respond(200, ['success' => true, 'html' => $html]);
+    $headers = function_exists('getallheaders') ? getallheaders() : [];
+    if (!is_array($headers)) $headers = [];
+    if (isset($_SERVER['HTTP_AUTHORIZATION'])) $headers['Authorization'] = $_SERVER['HTTP_AUTHORIZATION'];
+    $raw = file_get_contents('php://input');
+    $result = $kernel->handle(
+        (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+        is_string($path) ? $path : '/',
+        $headers,
+        is_string($raw) ? $raw : '',
+    );
+    http_response_code($result['status']);
+    echo json_encode($result['body'], JSON_THROW_ON_ERROR);
+} catch (Throwable $error) {
+    error_log('Plugin API request failed: ' . $error->getMessage());
+    respond(503, ['error' => 'plugin_runtime_unavailable']);
 }
-
-if (($payload['tag'] ?? null) !== 'course-count') {
-    respond(404, ['success' => false, 'error' => 'filter_not_found']);
-}
-$count = $db->prepare('SELECT COUNT(*) FROM edu_courses WHERE core_owner_user_id = :owner');
-$count->execute(['owner' => $identity['subject_id']]);
-respond(200, ['success' => true, 'value' => (int) $count->fetchColumn()]);
